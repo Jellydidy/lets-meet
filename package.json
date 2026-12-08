@@ -4,10 +4,12 @@
   "version": "0.1.0",
   "packageManager": "pnpm@10.33.0",
   "scripts": {
+    "gen:assets": "node scripts/generate-assets.mjs",
     "sync:mp": "node scripts/sync-miniprogram.mjs",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm --filter @lets-meet/shared build && pnpm --filter @lets-meet/city-data build && pnpm --filter @lets-meet/core build && pnpm --filter @lets-meet/server build && pnpm sync:mp",
+    "verify": "pnpm test && pnpm build && pnpm typecheck",
     "dev:server": "pnpm --filter @lets-meet/server dev"
   },
   "devDependencies": {

@@ -3,6 +3,7 @@ import { getCityDataset, searchStations } from '../../lib/engine';
 
 interface PickerPageData {
   cityId: CityId;
+  editId: string;
   nickname: string;
   travelMode: TravelMode;
   query: string;
@@ -15,6 +16,7 @@ const RANDOM_NAMES = ['地铁达人', '准点赴约', '干饭先锋', '周五放
 Page<PickerPageData, WechatMiniprogram.IAnyObject>({
   data: {
     cityId: 'beijing',
+    editId: '',
     nickname: '',
     travelMode: 'transit',
     query: '',
@@ -25,13 +27,23 @@ Page<PickerPageData, WechatMiniprogram.IAnyObject>({
   onLoad(options) {
     const cityId = (options.cityId === 'shanghai' ? 'shanghai' : 'beijing') as CityId;
     const avatarColor = options.color ? decodeURIComponent(options.color) : '#10B981';
+    const editId = options.editId ? decodeURIComponent(options.editId) : '';
+    const modeParam = options.mode as TravelMode | undefined;
+    const travelMode: TravelMode =
+      modeParam === 'taxi' || modeParam === 'cycling' ? modeParam : 'transit';
     const randomNick = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
     const dataset = getCityDataset(cityId);
     const stations = searchStations(dataset, '', { limit: 24 });
 
+    if (editId) {
+      wx.setNavigationBarTitle({ title: '修改出发地' });
+    }
+
     this.setData({
       cityId,
+      editId,
       avatarColor,
+      travelMode,
       nickname: options.nickname ? decodeURIComponent(options.nickname) : randomNick,
       stations,
     });
@@ -61,7 +73,7 @@ Page<PickerPageData, WechatMiniprogram.IAnyObject>({
     if (!station) return;
 
     const participant: ParticipantInput = {
-      id: `p_${Date.now().toString(36)}`,
+      id: this.data.editId || `p_${Date.now().toString(36)}`,
       nickname: this.data.nickname.trim() || '神秘好友',
       avatarColor: this.data.avatarColor,
       originType: 'station',
@@ -83,7 +95,7 @@ Page<PickerPageData, WechatMiniprogram.IAnyObject>({
     wx.chooseLocation({
       success: (res) => {
         const participant: ParticipantInput = {
-          id: `p_${Date.now().toString(36)}`,
+          id: this.data.editId || `p_${Date.now().toString(36)}`,
           nickname: this.data.nickname.trim() || '神秘好友',
           avatarColor: this.data.avatarColor,
           originType: 'point',

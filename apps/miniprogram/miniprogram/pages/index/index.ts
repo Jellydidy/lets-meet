@@ -13,6 +13,8 @@ import {
   type MapMarkerItem,
   type MapPolylineItem,
 } from '../../utils/map';
+import { exportPosterAndPreview } from '../../utils/poster';
+import { getRecentRooms, type RecentRoomItem } from '../../utils/storage';
 
 interface IndexPageData {
   cityId: CityId;
@@ -29,6 +31,12 @@ interface IndexPageData {
   polyline: MapPolylineItem[];
   includePoints: Array<{ latitude: number; longitude: number }>;
   creatingRoom: boolean;
+  roomCodeInput: string;
+  recentRooms: RecentRoomItem[];
+}
+
+function lightHaptic() {
+  wx.vibrateShort({ type: 'light' });
 }
 
 Page<IndexPageData, WechatMiniprogram.IAnyObject>({
@@ -47,10 +55,16 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
     polyline: [],
     includePoints: [],
     creatingRoom: false,
+    roomCodeInput: '',
+    recentRooms: [],
   },
 
   onLoad() {
     this.loadCityDemo('beijing');
+  },
+
+  onShow() {
+    this.setData({ recentRooms: getRecentRooms() });
   },
 
   loadCityDemo(cityId: CityId) {
@@ -81,7 +95,8 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
       cityId,
       participants,
       strategy,
-      careParticipantId: strategy === 'care_someone' ? careParticipantId || participants[0].id : undefined,
+      careParticipantId:
+        strategy === 'care_someone' ? careParticipantId || participants[0].id : undefined,
       scope,
       topK: 5,
     });
@@ -103,6 +118,7 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
   onSwitchCity(e: WechatMiniprogram.BaseEvent) {
     const cityId = e.currentTarget.dataset.city as CityId;
     if (cityId && cityId !== this.data.cityId) {
+      lightHaptic();
       this.loadCityDemo(cityId);
     }
   },
@@ -110,6 +126,7 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
   onSelectStrategy(e: WechatMiniprogram.BaseEvent) {
     const strategy = e.currentTarget.dataset.strategy as FairnessStrategy;
     if (!strategy) return;
+    lightHaptic();
     const careId =
       strategy === 'care_someone' && !this.data.careParticipantId
         ? this.data.participants[0]?.id ?? ''
@@ -122,25 +139,32 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
   onToggleScope(e: WechatMiniprogram.BaseEvent) {
     const scope = e.currentTarget.dataset.scope as CandidateScope;
     if (scope && scope !== this.data.scope) {
+      lightHaptic();
       this.setData({ scope, selectedIndex: 0 }, () => this.recalculate());
     }
   },
 
   onTapParticipant(e: WechatMiniprogram.BaseEvent) {
     const id = e.currentTarget.dataset.id as string;
-    if (!id) return;
-    if (this.data.strategy === 'care_someone') {
+    const target = this.data.participants.find((p) => p.id === id);
+    if (!id || !target) return;
+
+    if (this.data.strategy === 'care_someone' && this.data.careParticipantId !== id) {
+      lightHaptic();
       this.setData({ careParticipantId: id, selectedIndex: 0 }, () => this.recalculate());
       return;
     }
+
     wx.showActionSheet({
-      itemList: ['设为「重点照顾」对象', '移除该出发地'],
+      itemList: ['修改出发地 / 出行方式', '设为「重点照顾」对象', '移除该出发地'],
       success: (res) => {
         if (res.tapIndex === 0) {
+          this.openPickerForEdit(target);
+        } else if (res.tapIndex === 1) {
           this.setData({ strategy: 'care_someone', careParticipantId: id, selectedIndex: 0 }, () =>
             this.recalculate(),
           );
-        } else if (res.tapIndex === 1) {
+        } else if (res.tapIndex === 2) {
           if (this.data.participants.length <= 1) {
             wx.showToast({ title: '至少保留 1 个出发地', icon: 'none' });
             return;
@@ -148,6 +172,26 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
           const next = this.data.participants.filter((p) => p.id !== id);
           this.setData({ participants: next, selectedIndex: 0 }, () => this.recalculate());
         }
+      },
+    });
+  },
+
+  openPickerForEdit(target: ParticipantInput) {
+    const { cityId } = this.data;
+    const url =
+      `/pages/picker/picker?cityId=${cityId}` +
+      `&editId=${encodeURIComponent(target.id)}` +
+      `&nickname=${encodeURIComponent(target.nickname)}` +
+      `&mode=${target.travelMode}` +
+      `&color=${encodeURIComponent(target.avatarColor || '#10B981')}`;
+
+    wx.navigateTo({
+      url,
+      events: {
+        onPicked: (updated: ParticipantInput) => {
+          const next = this.data.participants.map((p) => (p.id === updated.id ? updated : p));
+          this.setData({ participants: next, selectedIndex: 0 }, () => this.recalculate());
+        },
       },
     });
   },
@@ -174,6 +218,7 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
   onSelectCandidate(e: WechatMiniprogram.BaseEvent) {
     const idx = Number(e.currentTarget.dataset.index);
     if (Number.isNaN(idx) || !this.data.candidates[idx]) return;
+    lightHaptic();
     const selected = this.data.candidates[idx];
     const visuals = buildMapVisuals(this.data.participants, selected);
     this.setData({
@@ -195,6 +240,42 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
       address: `${candidate.stationName}地铁站周边`,
       scale: 15,
     });
+  },
+
+  async onGeneratePoster() {
+    const candidate = this.data.candidates[this.data.selectedIndex];
+    if (!candidate) return;
+    try {
+      await exportPosterAndPreview(this, '#posterCanvas', {
+        cityId: this.data.cityId,
+        strategy: this.data.strategy,
+        candidate,
+      });
+    } catch (err) {
+      wx.showToast({ title: '海报生成失败，请重试', icon: 'none' });
+      console.error(err);
+    }
+  },
+
+  onRoomCodeInput(e: WechatMiniprogram.Input) {
+    this.setData({ roomCodeInput: e.detail.value.toUpperCase() });
+  },
+
+  onJoinRoomByCode() {
+    const code = this.data.roomCodeInput.trim().toUpperCase();
+    if (code.length < 4) {
+      wx.showToast({ title: '请输入 6 位房间码', icon: 'none' });
+      return;
+    }
+    this.setData({ roomCodeInput: '' });
+    wx.navigateTo({ url: `/pages/room/room?code=${encodeURIComponent(code)}` });
+  },
+
+  onOpenRecentRoom(e: WechatMiniprogram.BaseEvent) {
+    const code = e.currentTarget.dataset.code as string;
+    if (code) {
+      wx.navigateTo({ url: `/pages/room/room?code=${encodeURIComponent(code)}` });
+    }
   },
 
   async onCreateGroupRoom() {

@@ -83,7 +83,17 @@
       </view>
 
       <!-- 候选商圈 & 投票 -->
-      <view class="section-title">群内推荐与投票</view>
+      <view class="section-head">
+        <text class="section-title">群内推荐与投票</text>
+        <view class="head-actions">
+          <text class="action-link" bindtap="onVerifySelectedEta">{{verifyingEta ? '校验中...' : '精准校验耗时'}}</text>
+          <text class="action-link" bindtap="onGeneratePoster">生成海报</text>
+        </view>
+      </view>
+
+      <view wx:if="{{lastVerify}}" class="verify-banner">
+        已校验「{{lastVerify.stationName}}」（时段 {{lastVerify.timeBucket}} · 缓存命中 {{lastVerify.cacheHits}} / 外部请求 {{lastVerify.externalCalls}}）
+      </view>
 
       <view
         wx:for="{{candidateViews}}"
@@ -103,9 +113,15 @@
         <text class="reason">{{item.reason}}</text>
 
         <view class="legs">
-          <view wx:for="{{item.legs}}" wx:for-item="leg" wx:key="participantId" class="leg-row">
-            <text>{{leg.nickname}}（{{leg.originName}}）</text>
-            <text class="leg-val">{{leg.totalMinutes}} 分钟</text>
+          <view wx:for="{{item.legs}}" wx:for-item="leg" wx:key="participantId" class="leg-block">
+            <view class="leg-row">
+              <text>{{leg.nickname}}（{{leg.originName}}）</text>
+              <text class="leg-val">{{leg.totalMinutes}} 分钟</text>
+            </view>
+            <text
+              wx:if="{{selectedIndex === index && leg.pathStationNames && leg.pathStationNames.length > 1}}"
+              class="leg-path"
+            >途经：{{leg.pathStationNames[0]}} → {{leg.pathStationNames[leg.pathStationNames.length - 1]}}（共 {{leg.pathStationNames.length - 1}} 站）</text>
           </view>
         </view>
 
@@ -126,4 +142,6 @@
       </view>
     </view>
   </block>
+
+  <canvas type="2d" id="roomPosterCanvas" class="hidden-canvas" />
 </view>

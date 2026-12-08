@@ -82,20 +82,41 @@ describe('@lets-meet/server API', () => {
 
     const topStationId = room.calculation.candidates[0].stationId as string;
 
-    // 4. Switch strategy to care_someone
-    const patchRes = await app.request(`/api/rooms/${code}/settings`, {
-      method: 'PATCH',
+    // 4. Switch strategy via PUT (WeChat CloudRun / iOS compatible)
+    const putRes = await app.request(`/api/rooms/${code}/settings`, {
+      method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         strategy: 'care_someone',
         careParticipantId: SHANGHAI_DATASET.defaultParticipants[1].id,
       }),
     });
-    expect(patchRes.status).toBe(200);
-    const patched = await patchRes.json();
+    expect(putRes.status).toBe(200);
+    const patched = await putRes.json();
     expect(patched.strategy).toBe('care_someone');
 
-    // 5. Vote & toggle vote
+    // 5. Layered ETA verification (1st call populates cache, 2nd call hits cache 100%)
+    const verify1Res = await app.request(`/api/rooms/${code}/verify`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ stationId: topStationId }),
+    });
+    expect(verify1Res.status).toBe(200);
+    const verify1 = await verify1Res.json();
+    expect(verify1.legs).toHaveLength(3);
+    expect(verify1.cacheHits).toBe(0);
+
+    const verify2Res = await app.request(`/api/rooms/${code}/verify`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ stationId: topStationId }),
+    });
+    expect(verify2Res.status).toBe(200);
+    const verify2 = await verify2Res.json();
+    expect(verify2.cacheHits).toBe(3);
+    expect(verify2.legs.every((l: { source: string }) => l.source === 'cache')).toBe(true);
+
+    // 6. Vote & toggle vote
     const voteRes = await app.request(`/api/rooms/${code}/votes`, {
       method: 'POST',
       headers: {
@@ -108,7 +129,7 @@ describe('@lets-meet/server API', () => {
     const voted = await voteRes.json();
     expect(voted.votes[0]).toMatchObject({ stationId: topStationId, count: 1 });
 
-    // 6. Remove a participant
+    // 7. Remove a participant
     const delRes = await app.request(
       `/api/rooms/${code}/participants/${SHANGHAI_DATASET.defaultParticipants[2].id}`,
       { method: 'DELETE' },
@@ -116,5 +137,27 @@ describe('@lets-meet/server API', () => {
     expect(delRes.status).toBe(200);
     const afterDel = await delRes.json();
     expect(afterDel.participants).toHaveLength(2);
+  });
+
+  it('returns structured 404 JSON and enforces rate limiting when exceeded', async () => {
+    const app = createApp({
+      store: new MemoryRoomStore(),
+      rateLimit: { maxRequests: 2, windowMs: 60_000 },
+    });
+
+    const r1 = await app.request('/api/rooms/NOTEXIST', {
+      headers: { 'x-wx-openid': 'rate_test_user' },
+    });
+    expect(r1.status).toBe(404);
+
+    const r2 = await app.request('/api/cities', {
+      headers: { 'x-wx-openid': 'rate_test_user' },
+    });
+    expect(r2.status).toBe(200);
+
+    const r3 = await app.request('/api/cities', {
+      headers: { 'x-wx-openid': 'rate_test_user' },
+    });
+    expect(r3.status).toBe(429);
   });
 });

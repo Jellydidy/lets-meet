@@ -18,6 +18,7 @@ export interface HotspotMeta {
   tier: 1 | 2;
   tags: string[];
   scoreBonusMin: number;
+  aliases?: string[];
 }
 
 export interface Station {
@@ -151,6 +152,31 @@ export interface RoomDetail {
   participants: RoomParticipant[];
   votes: RoomVoteSummary[];
   calculation: CalculationResponse | null;
+}
+
+export type EtaTimeBucket = 'weekday_peak' | 'off_peak' | 'weekend';
+
+export type EtaSource = 'cache' | 'tencent_map' | 'local_graph';
+
+export interface VerifiedLegEta {
+  participantId: string;
+  nickname: string;
+  graphMinutes: number;
+  verifiedMinutes: number;
+  deltaMinutes: number;
+  source: EtaSource;
+}
+
+export interface EtaVerificationResult {
+  roomCode: string;
+  cityId: CityId;
+  stationId: string;
+  stationName: string;
+  timeBucket: EtaTimeBucket;
+  cacheHits: number;
+  externalCalls: number;
+  legs: VerifiedLegEta[];
+  verifiedAt: string;
 }
 
 export interface CitySummary {

@@ -23,6 +23,7 @@ export interface MapMarkerItem {
   id: number;
   latitude: number;
   longitude: number;
+  iconPath: string;
   width: number;
   height: number;
   callout?: MapMarkerCallout;
@@ -58,6 +59,7 @@ export function buildMapVisuals(
       id: idx + 1,
       latitude: p.point.lat,
       longitude: p.point.lng,
+      iconPath: '/assets/pin-origin.png',
       width: 24,
       height: 24,
       callout: {
@@ -91,6 +93,7 @@ export function buildMapVisuals(
       id: 999,
       latitude: selectedCandidate.lat,
       longitude: selectedCandidate.lng,
+      iconPath: '/assets/pin-target.png',
       width: 30,
       height: 30,
       callout: {

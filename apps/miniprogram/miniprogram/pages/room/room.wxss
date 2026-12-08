@@ -169,10 +169,55 @@
   color: #ffffff;
 }
 
-.section-title {
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   margin: 28rpx 4rpx 16rpx;
+}
+
+.section-title {
   font-size: 30rpx;
   font-weight: 700;
+}
+
+.head-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.action-link {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #4f46e5;
+}
+
+.verify-banner {
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 22rpx;
+  padding: 12rpx 18rpx;
+  border-radius: 14rpx;
+  margin-bottom: 16rpx;
+}
+
+.leg-block {
+  padding: 2rpx 0;
+}
+
+.leg-path {
+  display: block;
+  font-size: 21rpx;
+  color: #64748b;
+  margin-top: 2rpx;
+}
+
+.hidden-canvas {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 600px;
+  height: 840px;
 }
 
 .cand-card {

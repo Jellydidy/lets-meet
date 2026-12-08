@@ -118,14 +118,31 @@ describe('@lets-meet/core engine', () => {
     expect(first.legs[2].travelMode).toBe('cycling');
   });
 
-  it('searches stations by Chinese name, hotspot name, and pinyin', () => {
-    const byPinyin = searchStations(BEIJING_DATASET, 'sanlitun');
-    const byHotspot = searchStations(BEIJING_DATASET, '三里屯');
-    const byStation = searchStations(SHANGHAI_DATASET, '静安');
+  it('searches stations by Chinese name, hotspot name, pinyin, and aliases', () => {
+    expect(searchStations(BEIJING_DATASET, 'sanlitun')[0]?.id).toBe('bj-tuanjiehu');
+    expect(searchStations(BEIJING_DATASET, '三里屯')[0]?.id).toBe('bj-tuanjiehu');
+    expect(searchStations(BEIJING_DATASET, 'heshenghui')[0]?.id).toBe('bj-jiulongshan');
+    expect(searchStations(BEIJING_DATASET, 'cbd')[0]?.id).toBe('bj-guomao');
+    expect(searchStations(SHANGHAI_DATASET, '静安')[0]?.id).toBe('sh-jingansi');
+    expect(searchStations(SHANGHAI_DATASET, 'iapm')[0]?.id).toBe('sh-shanxinanlu');
+    expect(searchStations(SHANGHAI_DATASET, 'wukanglu')[0]?.id).toBe('sh-jiaotongdaxue');
+  });
 
-    expect(byHotspot[0]?.id).toBe('bj-tuanjiehu');
-    expect(byStation[0]?.id).toBe('sh-jingansi');
-    expect(searchStations(BEIJING_DATASET, 'guomao')[0]?.id).toBe('bj-guomao');
-    expect(Array.isArray(byPinyin)).toBe(true);
+  it('reconstructs transit station path names for participants', () => {
+    const res = calculateFairMeetingPoints(BEIJING_DATASET, {
+      cityId: 'beijing',
+      participants: BEIJING_DATASET.defaultParticipants,
+      strategy: 'fair',
+      scope: 'hotspots',
+      topK: 3,
+    });
+
+    const firstLeg = res.candidates[0].legs[0];
+    expect(firstLeg.pathStationNames).toBeDefined();
+    expect(firstLeg.pathStationNames!.length).toBeGreaterThanOrEqual(2);
+    expect(firstLeg.pathStationNames![0]).toBe('望京');
+    expect(firstLeg.pathStationNames![firstLeg.pathStationNames!.length - 1]).toBe(
+      res.candidates[0].stationName,
+    );
   });
 });

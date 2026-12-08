@@ -3,6 +3,7 @@ import type {
   CalculationResponse,
   CandidateScope,
   CityId,
+  EtaVerificationResult,
   FairnessStrategy,
   ParticipantInput,
   RoomDetail,
@@ -15,7 +16,7 @@ import { calculateFairMeetingPoints, getCityDataset } from '../lib/engine';
 const LOCAL_ROOMS_STORAGE_KEY = 'lets_meet_local_rooms_v1';
 
 interface RequestOptions {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   path: string;
   data?: Record<string, unknown>;
 }
@@ -37,7 +38,7 @@ function requestRemote<T>(options: RequestOptions): Promise<T> {
       wx.cloud.callContainer({
         config: { env: APP_CONFIG.CLOUD_ENV },
         path: options.path,
-        method: options.method as 'GET' | 'POST' | 'DELETE',
+        method: options.method,
         header: {
           'X-WX-SERVICE': APP_CONFIG.CLOUD_SERVICE,
           'content-type': 'application/json',
@@ -60,7 +61,7 @@ function requestRemote<T>(options: RequestOptions): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     wx.request({
       url: `${APP_CONFIG.HTTP_BASE_URL}${options.path}`,
-      method: options.method as 'GET' | 'POST' | 'DELETE',
+      method: options.method,
       header: {
         'content-type': 'application/json',
         'x-dev-user-id': devUid,
@@ -267,7 +268,7 @@ export async function updateRoomSettings(
 ): Promise<RoomDetail> {
   if (APP_CONFIG.API_MODE !== 'local') {
     return requestRemote<RoomDetail>({
-      method: 'PATCH',
+      method: 'PUT',
       path: `/api/rooms/${encodeURIComponent(code)}/settings`,
       data: settings as unknown as Record<string, unknown>,
     });
@@ -326,6 +327,41 @@ export async function toggleRoomVote(code: string, stationId: string): Promise<R
   rooms[key] = updated;
   writeLocalRooms(rooms);
   return updated;
+}
+
+export async function verifyRoomCandidateEta(
+  code: string,
+  stationId: string,
+): Promise<EtaVerificationResult> {
+  if (APP_CONFIG.API_MODE !== 'local') {
+    return requestRemote<EtaVerificationResult>({
+      method: 'POST',
+      path: `/api/rooms/${encodeURIComponent(code)}/verify`,
+      data: { stationId },
+    });
+  }
+
+  const room = await getRoom(code);
+  if (!room) throw new Error('房间不存在');
+  const candidate = room.calculation?.candidates.find((c) => c.stationId === stationId);
+  return {
+    roomCode: room.code,
+    cityId: room.cityId,
+    stationId,
+    stationName: candidate?.stationName ?? stationId,
+    timeBucket: 'off_peak',
+    cacheHits: 0,
+    externalCalls: 0,
+    legs: (candidate?.legs ?? []).map((l) => ({
+      participantId: l.participantId,
+      nickname: l.nickname,
+      graphMinutes: l.totalMinutes,
+      verifiedMinutes: l.totalMinutes,
+      deltaMinutes: 0,
+      source: 'local_graph',
+    })),
+    verifiedAt: new Date().toISOString(),
+  };
 }
 
 export function getCurrentUserId(): string {

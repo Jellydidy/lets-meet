@@ -29,15 +29,20 @@ export function searchStations(
     const nameLower = station.name.toLowerCase();
     const pinyinLower = station.pinyin.toLowerCase();
     const hotspotName = station.hotspot?.name.toLowerCase() ?? '';
+    const aliases = (station.hotspot?.aliases ?? []).map((a) => a.toLowerCase());
     const tagsJoined = station.hotspot?.tags.join(' ').toLowerCase() ?? '';
 
     let rank = 0;
-    if (nameLower === trimmed || pinyinLower === trimmed) {
+    if (nameLower === trimmed || pinyinLower === trimmed || aliases.includes(trimmed)) {
       rank = 100;
-    } else if (nameLower.startsWith(trimmed) || pinyinLower.startsWith(trimmed)) {
-      rank = 85;
-    } else if (hotspotName.includes(trimmed)) {
-      rank = 75;
+    } else if (
+      nameLower.startsWith(trimmed) ||
+      pinyinLower.startsWith(trimmed) ||
+      aliases.some((a) => a.startsWith(trimmed))
+    ) {
+      rank = 88;
+    } else if (hotspotName.includes(trimmed) || aliases.some((a) => a.includes(trimmed))) {
+      rank = 78;
     } else if (nameLower.includes(trimmed) || pinyinLower.includes(trimmed)) {
       rank = 65;
     } else if (tagsJoined.includes(trimmed)) {

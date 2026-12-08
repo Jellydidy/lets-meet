@@ -12,6 +12,14 @@
     "backgroundColor": "#F8FAFC",
     "backgroundTextStyle": "dark"
   },
+  "requiredPrivateInfos": [
+    "chooseLocation"
+  ],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于在地图上选择聚会出发地，也可直接选附近地铁站保护隐私"
+    }
+  },
   "style": "v2",
   "sitemapLocation": "sitemap.json"
 }

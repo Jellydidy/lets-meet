@@ -7,19 +7,51 @@ import {
   CreateRoomSchema,
   JoinParticipantSchema,
   UpdateRoomSettingsSchema,
+  VerifyCandidateEtaRequestSchema,
   VoteCandidateSchema,
 } from '@lets-meet/shared';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { createRoomStore, type RoomStore } from './db/store.js';
 import { type AuthVariables, wechatAuthMiddleware } from './middleware/auth.js';
+import { requestLoggerMiddleware } from './middleware/logger.js';
+import { createRateLimiter, type RateLimitOptions } from './middleware/rate-limit.js';
+import {
+  createEtaCacheStore,
+  type EtaCacheStore,
+  verifyMeetingCandidateEta,
+} from './services/eta-verifier.js';
 
-export function createApp(customStore?: RoomStore) {
-  const store = customStore ?? createRoomStore(process.env.DATABASE_URL);
+export interface CreateAppOptions {
+  store?: RoomStore;
+  etaCacheStore?: EtaCacheStore;
+  rateLimit?: RateLimitOptions;
+}
+
+export function createApp(customStoreOrOptions?: RoomStore | CreateAppOptions) {
+  const opts: CreateAppOptions =
+    customStoreOrOptions && 'createRoom' in customStoreOrOptions
+      ? { store: customStoreOrOptions }
+      : (customStoreOrOptions ?? {});
+
+  const store = opts.store ?? createRoomStore(process.env.DATABASE_URL);
+  const etaCacheStore = opts.etaCacheStore ?? createEtaCacheStore(process.env.DATABASE_URL);
+
   const app = new Hono<{ Variables: AuthVariables }>();
 
   app.use('*', cors());
+  app.use('*', requestLoggerMiddleware);
   app.use('/api/*', wechatAuthMiddleware);
+  app.use('/api/*', createRateLimiter(opts.rateLimit));
+
+  app.notFound((c) => {
+    return c.json({ error: 'Not Found', path: c.req.path }, 404);
+  });
+
+  app.onError((err, c) => {
+    console.error('[lets-meet-server] Unhandled error:', err);
+    return c.json({ error: 'Internal Server Error', message: err.message }, 500);
+  });
 
   app.get('/health', (c) => {
     const beijingStats = getTransitGraph(getCityDataset('beijing')).stats;
@@ -29,6 +61,7 @@ export function createApp(customStore?: RoomStore) {
       service: 'lets-meet-server',
       version: '0.1.0',
       storeMode: store.mode,
+      tencentMapConfigured: Boolean(process.env.TENCENT_MAP_KEY?.trim()),
       cities: {
         beijing: beijingStats,
         shanghai: shanghaiStats,
@@ -104,16 +137,27 @@ export function createApp(customStore?: RoomStore) {
     return c.json(room);
   });
 
+  // Register both PUT (WeChat Mini Program / iOS CloudRun compatible) and PATCH
+  const handleUpdateSettings = async (code: string, body: Parameters<RoomStore['updateSettings']>[1]) => {
+    return store.updateSettings(code, body);
+  };
+
+  app.put(
+    '/api/rooms/:code/settings',
+    zValidator('json', UpdateRoomSettingsSchema),
+    async (c) => {
+      const room = await handleUpdateSettings(c.req.param('code'), c.req.valid('json'));
+      if (!room) return c.json({ error: 'Room not found' }, 404);
+      return c.json(room);
+    },
+  );
+
   app.patch(
     '/api/rooms/:code/settings',
     zValidator('json', UpdateRoomSettingsSchema),
     async (c) => {
-      const code = c.req.param('code');
-      const body = c.req.valid('json');
-      const room = await store.updateSettings(code, body);
-      if (!room) {
-        return c.json({ error: 'Room not found' }, 404);
-      }
+      const room = await handleUpdateSettings(c.req.param('code'), c.req.valid('json'));
+      if (!room) return c.json({ error: 'Room not found' }, 404);
       return c.json(room);
     },
   );
@@ -129,6 +173,24 @@ export function createApp(customStore?: RoomStore) {
     }
     return c.json(room);
   });
+
+  app.post(
+    '/api/rooms/:code/verify',
+    zValidator('json', VerifyCandidateEtaRequestSchema),
+    async (c) => {
+      const code = c.req.param('code');
+      const { stationId } = c.req.valid('json');
+      const room = await store.getRoom(code);
+      if (!room) {
+        return c.json({ error: 'Room not found' }, 404);
+      }
+      const verified = await verifyMeetingCandidateEta(room, stationId, etaCacheStore);
+      if (!verified) {
+        return c.json({ error: 'Station not found in room city' }, 400);
+      }
+      return c.json(verified);
+    },
+  );
 
   return app;
 }

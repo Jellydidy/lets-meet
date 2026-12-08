@@ -68,3 +68,7 @@ export const VoteCandidateSchema = z.object({
   stationId: z.string().min(1).max(64),
   voterId: z.string().min(1).max(64).optional(),
 });
+
+export const VerifyCandidateEtaRequestSchema = z.object({
+  stationId: z.string().min(1).max(64),
+});

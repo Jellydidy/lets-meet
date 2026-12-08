@@ -32,12 +32,11 @@ pnpm install
 ### 3.2 运行全量测试、构建与类型检查
 
 ```bash
-pnpm test
-pnpm build
-pnpm typecheck
+pnpm gen:assets
+pnpm verify
 ```
 
-`pnpm build` 会自动编译全部共享包和后端，并执行 `pnpm sync:mp` 将同构计算引擎与京沪数据打包到 `apps/miniprogram/miniprogram/lib/engine.js`。
+`pnpm verify` 会依次运行 `pnpm test`、`pnpm build`（含 `pnpm sync:mp` 打包小程序同构引擎 `apps/miniprogram/miniprogram/lib/engine.js`）与 `pnpm typecheck`。
 
 ### 3.3 本地启动后端（可选）
 
@@ -45,7 +44,7 @@ pnpm typecheck
 pnpm dev:server
 ```
 
-默认监听 `http://127.0.0.1:3000`。未配置 `DATABASE_URL` 时自动使用内存存储模式，方便零配置调试；配置 PostgreSQL 后先执行 `apps/server/sql/001_init.sql` 初始化表结构即可切换持久化模式。
+默认监听 `http://127.0.0.1:3000`。未配置 `DATABASE_URL` 时自动使用内存存储模式；配置 PostgreSQL 后执行 `pnpm --filter @lets-meet/server db:migrate` 即可自动应用 `apps/server/sql/001_init.sql` 切换持久化模式。如配置 `TENCENT_MAP_KEY`，`POST /api/rooms/:code/verify` 将自动启用外部地图精准耗时校验并写入 `route_eta_cache` 分层缓存。
 
 ### 3.4 微信开发者工具运行小程序
 
@@ -88,17 +87,17 @@ lets-meet/
 
 ## 5. 核心功能与技术亮点
 
-- **状态空间换乘建模**：将站点按 `(stationId, lineId)` 拆分为状态节点，显式建模西直门、国贸、东直门、人民广场、世纪大道、徐家汇等大换乘站的步行与候车惩罚。
-- **帕累托公平策略 + 商圈池寻优**：支持 `最公平`（综合人均耗时、最大耗时差与最久到达）、`总耗时最短`、`照顾某人` 三种策略，默认在精选吃喝玩乐商圈池中寻优，避免把聚会约到荒僻换乘站。
-- **隐私友好协作**：群友无需授权精确 GPS，选附近地铁站即可参与计算。
-- **混合出行方式**：支持地铁优先、打车/自驾、骑行混合人群同局计算。
+- **状态空间换乘建模**：将站点按 `(stationId, lineId)` 拆分为状态节点，显式建模西直门、国贸、东直门、人民广场、世纪大道、徐家汇等大换乘站的步行与候车惩罚，并支持展示途经站摘要。
+- **帕累托公平策略 + 商圈别名秒搜**：支持 `最公平`、`总耗时最短`、`照顾某人` 三种策略；内置京沪热门商圈中英文/拼音别名（如 `sanlitun`、`iapm`、`heshenghui`、`wukanglu`）。
+- **分层精准耗时缓存校验**：通过 `POST /api/rooms/:code/verify` 对 Top 推荐点按时段桶（早晚高峰/平峰/周末）与 ~250m 起点网格缓存，有 `TENCENT_MAP_KEY` 时按需校准，无 Key 时无缝降级至轨交图估算。
+- **完整微信群裂变体验**：支持房间码直达、最近约局记录、成员就地编辑、前台 5 秒轻量轮询、Canvas 2D 一键生成「聚会决策海报」预览转发、以及 `PUT` 方法全端兼容微信云托管与 iOS 端。
 
 ---
 
 ## 6. 微信云托管部署步骤
 
-1. 在微信公众平台开通「微信云托管」，新建服务（如 `lets-meet-server`），构建目录选择仓库根目录，Dockerfile 路径填写 `apps/server/Dockerfile`，监听端口 `80`。
-2. 如需持久化房间数据，配置 PostgreSQL 实例并执行 `apps/server/sql/001_init.sql`，在云托管环境变量中注入 `DATABASE_URL`。
+1. 在微信公众平台开通「微信云托管」，参考 [apps/server/container.config.json](apps/server/container.config.json) 新建服务（如 `lets-meet-server`），构建目录选择仓库根目录，Dockerfile 路径填写 `apps/server/Dockerfile`，监听端口 `80`。
+2. 如需持久化房间数据，配置 PostgreSQL 实例并执行 `pnpm --filter @lets-meet/server db:migrate`（或直接执行 `apps/server/sql/001_init.sql`），在云托管环境变量中注入 `DATABASE_URL`（可选注入 `TENCENT_MAP_KEY` 开启精准耗时校准）。
 3. 将 `apps/miniprogram/miniprogram/config.ts` 中的 `API_MODE` 改为 `'cloudrun'`，填入对应 `CLOUD_ENV` 与 `CLOUD_SERVICE` 即可通过 `wx.cloud.callContainer()` 免域名备案直连服务（请求自动携带 `x-wx-openid`）。
 
 ---

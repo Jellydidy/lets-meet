@@ -11,7 +11,7 @@ import type {
 } from '@lets-meet/shared';
 import { getCityDataset } from '@lets-meet/city-data';
 import { calculateFairMeetingPoints } from '@lets-meet/core';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { roomParticipantsTable, roomsTable, roomVotesTable } from './schema.js';
@@ -106,6 +106,7 @@ interface InternalMemoryRoom {
   creatorOpenId: string;
   createdAt: string;
   updatedAt: string;
+  expiresAtMs: number;
   participants: RoomParticipant[];
   votes: Array<{ voterId: string; stationId: string }>;
 }
@@ -138,16 +139,34 @@ export class MemoryRoomStore implements RoomStore {
       creatorOpenId: input.creatorOpenId,
       createdAt: now,
       updatedAt: now,
+      expiresAtMs: Date.now() + 7 * 24 * 3600 * 1000,
       participants,
       votes: [],
     };
     this.rooms.set(code, room);
+    this.purgeExpired();
     return this.toRoomDetail(room);
   }
 
+  private purgeExpired(): void {
+    if (this.rooms.size < 200) return;
+    const now = Date.now();
+    for (const [k, r] of this.rooms.entries()) {
+      if (r.expiresAtMs <= now) {
+        this.rooms.delete(k);
+      }
+    }
+  }
+
   async getRoom(code: string): Promise<RoomDetail | null> {
-    const room = this.rooms.get(code.toUpperCase());
-    return room ? this.toRoomDetail(room) : null;
+    const key = code.toUpperCase();
+    const room = this.rooms.get(key);
+    if (!room) return null;
+    if (room.expiresAtMs <= Date.now()) {
+      this.rooms.delete(key);
+      return null;
+    }
+    return this.toRoomDetail(room);
   }
 
   async upsertParticipant(
@@ -292,7 +311,7 @@ export class PostgresRoomStore implements RoomStore {
     const [roomRow] = await this.db
       .select()
       .from(roomsTable)
-      .where(eq(roomsTable.code, normalized))
+      .where(and(eq(roomsTable.code, normalized), gt(roomsTable.expiresAt, new Date())))
       .limit(1);
 
     if (!roomRow) return null;
