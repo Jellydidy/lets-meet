@@ -1,0 +1,20 @@
+{
+  "name": "lets-meet-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "sync:mp": "node scripts/sync-miniprogram.mjs",
+    "test": "vitest run",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm --filter @lets-meet/shared build && pnpm --filter @lets-meet/city-data build && pnpm --filter @lets-meet/core build && pnpm --filter @lets-meet/server build && pnpm sync:mp",
+    "dev:server": "pnpm --filter @lets-meet/server dev"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.7"
+  }
+}

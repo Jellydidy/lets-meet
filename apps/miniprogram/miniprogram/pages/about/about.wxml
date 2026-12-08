@@ -1,0 +1,51 @@
+<view class="page">
+  <view class="hero card">
+    <text class="hero-title">Lets Meet 轨交公平计算引擎</text>
+    <text class="hero-sub">全栈 TypeScript Monorepo · 零外部地图 API 成本完成毫秒级多源公平寻优</text>
+    <view class="mode-tag">当前运行模式：{{apiMode}}</view>
+  </view>
+
+  <view class="section-title">实时城市图谱与本机实测</view>
+
+  <view wx:for="{{metrics}}" wx:key="cityName" class="card metric-card">
+    <view class="card-head">
+      <text class="city-name">{{item.cityName}}轨交拓扑</text>
+      <text class="bench-pill">3人寻优 {{item.benchmarkMs}} ms</text>
+    </view>
+    <view class="grid">
+      <view class="cell">
+        <text class="val">{{item.stationCount}}</text>
+        <text class="lbl">核心站点</text>
+      </view>
+      <view class="cell">
+        <text class="val">{{item.stateNodeCount}}</text>
+        <text class="lbl">状态节点</text>
+      </view>
+      <view class="cell">
+        <text class="val">{{item.edgeCount}}</text>
+        <text class="lbl">有向边</text>
+      </view>
+      <view class="cell">
+        <text class="val">{{item.hotspotCount}}</text>
+        <text class="lbl">精选商圈</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-title">核心工程设计</view>
+
+  <view class="card arch-card">
+    <view class="arch-item">
+      <text class="arch-h">1. (站点, 线路) 状态空间建模</text>
+      <text class="arch-p">显式建模西直门、国贸、人民广场、世纪大道等大换乘站步行惩罚，避免普通最短路忽略换乘体验。</text>
+    </view>
+    <view class="arch-item">
+      <text class="arch-h">2. 帕累托公平目标函数 + 商圈适宜度</text>
+      <text class="arch-p">综合人均耗时、最大耗时差与最久到达时间，默认在精选吃喝玩乐商圈中寻优，避免约到荒僻换乘站。</text>
+    </view>
+    <view class="arch-item">
+      <text class="arch-h">3. 前后端同构 + 微信云托管</text>
+      <text class="arch-p">核心算法与 Zod 协议抽离于 packages/core，通过 esbuild 同步至小程序端秒算，后端 Hono 容器直连云托管与 PostgreSQL。</text>
+    </view>
+  </view>
+</view>

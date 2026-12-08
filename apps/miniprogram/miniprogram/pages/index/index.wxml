@@ -1,0 +1,165 @@
+<view class="page">
+  <!-- 顶部城市切换与引擎入口 -->
+  <view class="top-bar">
+    <view class="city-tabs">
+      <view
+        class="city-tab {{cityId === 'beijing' ? 'city-tab-active' : ''}}"
+        data-city="beijing"
+        bindtap="onSwitchCity"
+      >北京</view>
+      <view
+        class="city-tab {{cityId === 'shanghai' ? 'city-tab-active' : ''}}"
+        data-city="shanghai"
+        bindtap="onSwitchCity"
+      >上海</view>
+    </view>
+    <view class="engine-pill" bindtap="onOpenAbout">
+      <text class="dot"></text>
+      <text>轨交图引擎 · {{computeTimeMs}}ms</text>
+    </view>
+  </view>
+
+  <!-- 交互式地图区 -->
+  <view class="map-wrap">
+    <map
+      class="map-view"
+      latitude="{{mapLat}}"
+      longitude="{{mapLng}}"
+      markers="{{markers}}"
+      polyline="{{polyline}}"
+      include-points="{{includePoints}}"
+      show-location="{{false}}"
+    />
+  </view>
+
+  <!-- 主控制卡片 -->
+  <view class="sheet">
+    <!-- 策略 & 候选范围 -->
+    <view class="card control-card">
+      <view class="section-row">
+        <text class="section-label">公平策略</text>
+        <view class="scope-switch">
+          <text
+            class="scope-item {{scope === 'hotspots' ? 'scope-active' : ''}}"
+            data-scope="hotspots"
+            bindtap="onToggleScope"
+          >热门商圈</text>
+          <text
+            class="scope-item {{scope === 'all_stations' ? 'scope-active' : ''}}"
+            data-scope="all_stations"
+            bindtap="onToggleScope"
+          >全部地铁站</text>
+        </view>
+      </view>
+
+      <view class="strategy-group">
+        <view
+          class="strategy-pill {{strategy === 'fair' ? 'strategy-active' : ''}}"
+          data-strategy="fair"
+          bindtap="onSelectStrategy"
+        >最公平</view>
+        <view
+          class="strategy-pill {{strategy === 'min_total' ? 'strategy-active' : ''}}"
+          data-strategy="min_total"
+          bindtap="onSelectStrategy"
+        >总耗时最短</view>
+        <view
+          class="strategy-pill {{strategy === 'care_someone' ? 'strategy-active' : ''}}"
+          data-strategy="care_someone"
+          bindtap="onSelectStrategy"
+        >照顾某人</view>
+      </view>
+
+      <!-- 出发成员列表 -->
+      <view class="section-row mt-24">
+        <text class="section-label">出发地（{{participants.length}} 人）</text>
+        <text class="reset-link" bindtap="onResetDemo">恢复示例</text>
+      </view>
+      <view class="chips">
+        <view
+          wx:for="{{participants}}"
+          wx:key="id"
+          class="chip {{strategy === 'care_someone' && careParticipantId === item.id ? 'chip-cared' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onTapParticipant"
+        >
+          <view class="chip-dot" style="background: {{item.avatarColor || '#10B981'}}"></view>
+          <text class="chip-name">{{item.nickname}}</text>
+          <text class="chip-origin">{{item.originName}}</text>
+          <text wx:if="{{strategy === 'care_someone' && careParticipantId === item.id}}" class="care-tag">照顾</text>
+        </view>
+        <view class="chip chip-add" bindtap="onAddParticipant">+ 添加出发地</view>
+      </view>
+    </view>
+
+    <!-- 推荐商圈结果列表 -->
+    <view class="result-header">
+      <text class="result-title">推荐碰头地点 Top {{candidates.length}}</text>
+      <text class="result-tip">点击卡片在地图预览连线</text>
+    </view>
+
+    <view
+      wx:for="{{candidates}}"
+      wx:key="stationId"
+      class="card candidate-card {{selectedIndex === index ? 'candidate-selected' : ''}}"
+      data-index="{{index}}"
+      bindtap="onSelectCandidate"
+    >
+      <view class="cand-top">
+        <view class="cand-title-wrap">
+          <text class="rank-badge">TOP {{index + 1}}</text>
+          <text class="cand-name">{{item.name}}</text>
+        </view>
+        <text class="grade-pill grade-{{item.fairnessGrade}}">公平 {{item.fairnessGrade}}</text>
+      </view>
+
+      <text class="cand-reason">{{item.reason}}</text>
+
+      <view class="metrics-row">
+        <view class="metric">
+          <text class="metric-val">{{item.avgMinutes}}分</text>
+          <text class="metric-label">人均耗时</text>
+        </view>
+        <view class="metric">
+          <text class="metric-val">{{item.spreadMinutes}}分</text>
+          <text class="metric-label">最大耗时差</text>
+        </view>
+        <view class="metric">
+          <text class="metric-val">{{item.maxMinutes}}分</text>
+          <text class="metric-label">最久到达</text>
+        </view>
+      </view>
+
+      <view class="tags-row">
+        <text wx:for="{{item.hotspotTags}}" wx:for-item="tag" wx:key="*this" class="tag">{{tag}}</text>
+      </view>
+
+      <!-- 每人耗时明细 -->
+      <view class="legs-list">
+        <view wx:for="{{item.legs}}" wx:for-item="leg" wx:key="participantId" class="leg-item">
+          <text class="leg-user">{{leg.nickname}}（{{leg.originName}}）</text>
+          <text class="leg-time">
+            {{leg.totalMinutes}} 分钟{{leg.travelMode === 'transit' ? (leg.transfers === 0 ? ' · 直达' : ' · 换乘' + leg.transfers + '次') : (leg.travelMode === 'taxi' ? ' · 打车' : ' · 骑行')}}
+          </text>
+        </view>
+      </view>
+
+      <view class="cand-actions">
+        <text class="station-sub">{{item.stationName}}地铁站 · {{item.lines.join(' / ')}}号线</text>
+        <button
+          class="btn-secondary nav-btn"
+          size="mini"
+          data-index="{{index}}"
+          catchtap="onNavigateToCandidate"
+        >导航去这里</button>
+      </view>
+    </view>
+
+    <!-- 底部发起群约局 CTA -->
+    <view class="cta-bar">
+      <button class="btn-primary" loading="{{creatingRoom}}" bindtap="onCreateGroupRoom">
+        发起微信群约局（转发群友填出发地）
+      </button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,81 @@
+page {
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+view,
+text,
+button,
+input,
+scroll-view {
+  box-sizing: border-box;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.05);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 999rpx;
+  border: none;
+  font-size: 30rpx;
+  padding: 22rpx 32rpx;
+  line-height: 1.2;
+}
+
+.btn-primary::after,
+.btn-secondary::after,
+.btn-ghost::after {
+  border: none;
+}
+
+.btn-secondary {
+  background: #eef2ff;
+  color: #4338ca;
+  font-weight: 600;
+  border-radius: 999rpx;
+  border: none;
+  font-size: 26rpx;
+  padding: 16rpx 28rpx;
+  line-height: 1.2;
+}
+
+.btn-ghost {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 500;
+  border-radius: 999rpx;
+  border: none;
+  font-size: 26rpx;
+  padding: 14rpx 24rpx;
+  line-height: 1.2;
+}
+
+.grade-S {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.grade-A {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.grade-B {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.grade-C {
+  background: #fee2e2;
+  color: #b91c1c;
+}

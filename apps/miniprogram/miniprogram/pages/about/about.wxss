@@ -1,0 +1,117 @@
+.page {
+  padding: 24rpx 28rpx 64rpx;
+}
+
+.hero {
+  padding: 32rpx;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+}
+
+.hero-title {
+  display: block;
+  font-size: 36rpx;
+  font-weight: 700;
+}
+
+.hero-sub {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #cbd5e1;
+}
+
+.mode-tag {
+  display: inline-block;
+  margin-top: 20rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.section-title {
+  margin: 28rpx 4rpx 16rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #334155;
+}
+
+.metric-card {
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.city-name {
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.bench-pill {
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 22rpx;
+  font-weight: 700;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+}
+
+.grid {
+  display: flex;
+  gap: 12rpx;
+}
+
+.cell {
+  flex: 1;
+  background: #f8fafc;
+  border-radius: 16rpx;
+  padding: 16rpx 8rpx;
+  text-align: center;
+}
+
+.val {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.lbl {
+  font-size: 22rpx;
+  color: #64748b;
+}
+
+.arch-card {
+  padding: 28rpx;
+}
+
+.arch-item {
+  margin-bottom: 22rpx;
+}
+
+.arch-item:last-child {
+  margin-bottom: 0;
+}
+
+.arch-h {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.arch-p {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #475569;
+}

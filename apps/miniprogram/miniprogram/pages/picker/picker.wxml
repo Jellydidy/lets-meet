@@ -1,0 +1,69 @@
+<view class="page">
+  <view class="card form-card">
+    <view class="privacy-banner">
+      选附近地铁站即可，不强制暴露精确住址
+    </view>
+
+    <view class="field">
+      <text class="label">你的昵称</text>
+      <input
+        class="input"
+        value="{{nickname}}"
+        maxlength="16"
+        placeholder="输入代号或昵称"
+        bindinput="onNicknameInput"
+      />
+    </view>
+
+    <view class="field">
+      <text class="label">出行方式</text>
+      <view class="mode-group">
+        <view
+          class="mode-pill {{travelMode === 'transit' ? 'mode-active' : ''}}"
+          data-mode="transit"
+          bindtap="onSelectMode"
+        >地铁优先</view>
+        <view
+          class="mode-pill {{travelMode === 'taxi' ? 'mode-active' : ''}}"
+          data-mode="taxi"
+          bindtap="onSelectMode"
+        >打车/自驾</view>
+        <view
+          class="mode-pill {{travelMode === 'cycling' ? 'mode-active' : ''}}"
+          data-mode="cycling"
+          bindtap="onSelectMode"
+        >骑行</view>
+      </view>
+    </view>
+
+    <view class="search-row">
+      <input
+        class="search-input"
+        value="{{query}}"
+        placeholder="搜地铁站、商圈名或拼音（如 国贸 / sanlitun）"
+        bindinput="onSearchInput"
+      />
+      <button class="btn-ghost map-btn" size="mini" bindtap="onChooseMapLocation">地图选点</button>
+    </view>
+  </view>
+
+  <view class="list-title">{{query ? '搜索结果' : '热门商圈与交通枢纽'}}</view>
+
+  <view class="station-list">
+    <view
+      wx:for="{{stations}}"
+      wx:key="id"
+      class="card station-item"
+      data-id="{{item.id}}"
+      bindtap="onPickStation"
+    >
+      <view class="station-main">
+        <text class="station-name">{{item.name}}站</text>
+        <text wx:if="{{item.hotspot}}" class="hotspot-name">{{item.hotspot.name}}</text>
+      </view>
+      <view class="station-lines">
+        <text wx:for="{{item.lines}}" wx:for-item="line" wx:key="*this" class="line-badge">{{line}}号线</text>
+      </view>
+    </view>
+  </view>
+</view>

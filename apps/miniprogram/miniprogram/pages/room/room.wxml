@@ -1,0 +1,129 @@
+<view class="page">
+  <view wx:if="{{!room && !loading}}" class="empty-wrap card">
+    <text class="empty-title">未找到房间 {{code}}</text>
+    <text class="empty-desc">房间可能已过期，或当前处于本地离线演示模式</text>
+  </view>
+
+  <block wx:if="{{room}}">
+    <!-- 顶部房间信息 -->
+    <view class="room-header">
+      <view>
+        <text class="room-title">{{room.title}}</text>
+        <view class="room-meta">
+          <text class="code-pill" bindtap="onCopyCode">房间码 {{room.code}} · 复制</text>
+          <text class="refresh-link" bindtap="refreshRoom">刷新</text>
+        </view>
+      </view>
+      <button class="btn-secondary invite-btn" size="mini" open-type="share">邀请群友</button>
+    </view>
+
+    <!-- 地图区 -->
+    <view class="map-wrap">
+      <map
+        class="map-view"
+        latitude="{{mapLat}}"
+        longitude="{{mapLng}}"
+        markers="{{markers}}"
+        polyline="{{polyline}}"
+        include-points="{{includePoints}}"
+      />
+    </view>
+
+    <view class="sheet">
+      <!-- 成员与策略 -->
+      <view class="card panel">
+        <view class="row-between">
+          <text class="label">已加入成员（{{room.participants.length}}）</text>
+          <view class="scope-switch">
+            <text
+              class="scope-item {{room.scope === 'hotspots' ? 'scope-active' : ''}}"
+              data-scope="hotspots"
+              bindtap="onChangeScope"
+            >热门商圈</text>
+            <text
+              class="scope-item {{room.scope === 'all_stations' ? 'scope-active' : ''}}"
+              data-scope="all_stations"
+              bindtap="onChangeScope"
+            >全部地铁站</text>
+          </view>
+        </view>
+
+        <view class="chips">
+          <view
+            wx:for="{{room.participants}}"
+            wx:key="id"
+            class="chip"
+            data-id="{{item.id}}"
+            bindtap="onTapMember"
+          >
+            <view class="chip-dot" style="background: {{item.avatarColor || '#10B981'}}"></view>
+            <text class="chip-name">{{item.nickname}}</text>
+            <text class="chip-origin">{{item.originName}}</text>
+          </view>
+          <view class="chip chip-add" bindtap="onAddMyOrigin">+ 加入/填我的出发地</view>
+        </view>
+
+        <view class="strategy-group">
+          <view
+            class="strategy-pill {{room.strategy === 'fair' ? 'strategy-active' : ''}}"
+            data-strategy="fair"
+            bindtap="onChangeStrategy"
+          >最公平</view>
+          <view
+            class="strategy-pill {{room.strategy === 'min_total' ? 'strategy-active' : ''}}"
+            data-strategy="min_total"
+            bindtap="onChangeStrategy"
+          >总耗时最短</view>
+          <view
+            class="strategy-pill {{room.strategy === 'care_someone' ? 'strategy-active' : ''}}"
+            data-strategy="care_someone"
+            bindtap="onChangeStrategy"
+          >照顾某人</view>
+        </view>
+      </view>
+
+      <!-- 候选商圈 & 投票 -->
+      <view class="section-title">群内推荐与投票</view>
+
+      <view
+        wx:for="{{candidateViews}}"
+        wx:key="stationId"
+        class="card cand-card {{selectedIndex === index ? 'cand-selected' : ''}}"
+        data-index="{{index}}"
+        bindtap="onSelectCandidate"
+      >
+        <view class="row-between">
+          <view class="cand-head">
+            <text class="rank">TOP {{index + 1}}</text>
+            <text class="cand-name">{{item.name}}</text>
+          </view>
+          <text class="grade-pill grade-{{item.fairnessGrade}}">公平 {{item.fairnessGrade}}</text>
+        </view>
+
+        <text class="reason">{{item.reason}}</text>
+
+        <view class="legs">
+          <view wx:for="{{item.legs}}" wx:for-item="leg" wx:key="participantId" class="leg-row">
+            <text>{{leg.nickname}}（{{leg.originName}}）</text>
+            <text class="leg-val">{{leg.totalMinutes}} 分钟</text>
+          </view>
+        </view>
+
+        <view class="cand-foot">
+          <button
+            class="{{item.votedByMe ? 'btn-primary' : 'btn-ghost'}} vote-btn"
+            size="mini"
+            data-station-id="{{item.stationId}}"
+            catchtap="onToggleVote"
+          >{{item.votedByMe ? '已投票' : '投一票'}}（{{item.voteCount}}）</button>
+          <button
+            class="btn-secondary nav-btn"
+            size="mini"
+            data-index="{{index}}"
+            catchtap="onNavigateToCandidate"
+          >导航</button>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>
