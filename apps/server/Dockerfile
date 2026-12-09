@@ -1,13 +1,16 @@
 FROM node:22-alpine AS builder
 
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+RUN npm config set registry https://registry.npmmirror.com \
+ && npm install -g pnpm@10.33.0 \
+ && pnpm config set registry https://registry.npmmirror.com
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/tsconfig.json ./packages/shared/
 COPY packages/city-data/package.json packages/city-data/tsconfig.json ./packages/city-data/
 COPY packages/core/package.json packages/core/tsconfig.json ./packages/core/
 COPY apps/server/package.json apps/server/tsconfig.json ./apps/server/
+COPY apps/miniprogram/package.json ./apps/miniprogram/
 
 RUN pnpm install --frozen-lockfile
 
@@ -25,13 +28,16 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=80
 
-RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+RUN npm config set registry https://registry.npmmirror.com \
+ && npm install -g pnpm@10.33.0 \
+ && pnpm config set registry https://registry.npmmirror.com
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/city-data/package.json ./packages/city-data/
 COPY packages/core/package.json ./packages/core/
 COPY apps/server/package.json ./apps/server/
+COPY apps/miniprogram/package.json ./apps/miniprogram/
 
 RUN pnpm install --prod --frozen-lockfile
 
