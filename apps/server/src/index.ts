@@ -1,18 +1,21 @@
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
+import { resolveDatabaseConfig } from './db/config.js';
 import { ensureDatabaseSchema } from './db/migrate.js';
 
 async function bootstrap() {
-  const databaseUrl = process.env.DATABASE_URL?.trim();
-  if (databaseUrl && process.env.AUTO_MIGRATE !== 'false') {
-    await ensureDatabaseSchema(databaseUrl);
+  const dbConfig = resolveDatabaseConfig();
+  if (dbConfig.kind !== 'memory' && process.env.AUTO_MIGRATE !== 'false') {
+    await ensureDatabaseSchema(dbConfig);
   }
 
   const port = Number(process.env.PORT) || 3000;
   const app = createApp();
 
   serve({ fetch: app.fetch, port }, (info) => {
-    console.log(`[lets-meet-server] listening on http://0.0.0.0:${info.port}`);
+    console.log(
+      `[lets-meet-server] listening on http://0.0.0.0:${info.port} (storeMode=${dbConfig.kind})`,
+    );
   });
 }
 

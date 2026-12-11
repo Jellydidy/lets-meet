@@ -11,6 +11,8 @@ import { getCityDataset } from '@lets-meet/city-data';
 import { and, eq, gt } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
+import { resolveDatabaseConfig, type DatabaseConfig } from '../db/config.js';
+import { MysqlEtaCacheStore } from '../db/mysql-store.js';
 import { routeEtaCacheTable } from '../db/schema.js';
 
 export interface EtaCacheEntry {
@@ -107,9 +109,17 @@ export class PostgresEtaCacheStore implements EtaCacheStore {
   }
 }
 
-export function createEtaCacheStore(databaseUrl?: string): EtaCacheStore {
-  if (databaseUrl && databaseUrl.trim().length > 0) {
-    return new PostgresEtaCacheStore(databaseUrl.trim());
+export function createEtaCacheStore(configOrUrl?: DatabaseConfig | string): EtaCacheStore {
+  const config: DatabaseConfig =
+    typeof configOrUrl === 'string'
+      ? resolveDatabaseConfig({ DATABASE_URL: configOrUrl })
+      : (configOrUrl ?? resolveDatabaseConfig());
+
+  if (config.kind === 'mysql') {
+    return new MysqlEtaCacheStore(config);
+  }
+  if (config.kind === 'postgres') {
+    return new PostgresEtaCacheStore(config.url);
   }
   return new MemoryEtaCacheStore();
 }

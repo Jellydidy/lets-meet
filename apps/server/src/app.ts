@@ -12,6 +12,7 @@ import {
 } from '@lets-meet/shared';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { resolveDatabaseConfig } from './db/config.js';
 import { createRoomStore, type RoomStore } from './db/store.js';
 import { type AuthVariables, wechatAuthMiddleware } from './middleware/auth.js';
 import { requestLoggerMiddleware } from './middleware/logger.js';
@@ -34,8 +35,9 @@ export function createApp(customStoreOrOptions?: RoomStore | CreateAppOptions) {
       ? { store: customStoreOrOptions }
       : (customStoreOrOptions ?? {});
 
-  const store = opts.store ?? createRoomStore(process.env.DATABASE_URL);
-  const etaCacheStore = opts.etaCacheStore ?? createEtaCacheStore(process.env.DATABASE_URL);
+  const dbConfig = resolveDatabaseConfig();
+  const store = opts.store ?? createRoomStore(dbConfig);
+  const etaCacheStore = opts.etaCacheStore ?? createEtaCacheStore(dbConfig);
 
   const app = new Hono<{ Variables: AuthVariables }>();
 
