@@ -49,6 +49,7 @@
         <view class="avatar-stack">
           <view
             wx:for="{{participants}}"
+            wx:if="{{index < 3}}"
             wx:key="id"
             class="mini-avatar"
             style="background: {{item.avatarColor}};"
@@ -133,8 +134,13 @@
       </view>
     </view>
 
-    <!-- Stage 2: 沉浸结果呼吸浮岛 -->
-    <view wx:elif="{{currentCandidate}}" class="floating-island island-pad">
+    <!-- Stage 2: 沉浸结果呼吸浮岛（支持左右轻滑切换商圈） -->
+    <view
+      wx:elif="{{currentCandidate}}"
+      class="floating-island island-pad"
+      bindtouchstart="onIslandTouchStart"
+      bindtouchend="onIslandTouchEnd"
+    >
       <!-- 01 ~ 04 候选编号胶囊 + 氛围短词 -->
       <view class="res-top-row">
         <view class="num-tabs tabular">

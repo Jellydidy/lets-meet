@@ -149,6 +149,8 @@ function buildHumanSentence(
 
 Page<RoomPageData, WechatMiniprogram.IAnyObject>({
   pollTimer: null as number | null,
+  touchStartX: 0,
+  touchStartY: 0,
 
   data: {
     icons: ICONS,
@@ -402,6 +404,41 @@ Page<RoomPageData, WechatMiniprogram.IAnyObject>({
   onToggleLegsExpand() {
     lightHaptic();
     this.setData({ expandedLegs: !this.data.expandedLegs });
+  },
+
+  onIslandTouchStart(e: WechatMiniprogram.TouchEvent) {
+    const t = e.changedTouches?.[0];
+    if (!t) return;
+    this.touchStartX = t.clientX;
+    this.touchStartY = t.clientY;
+  },
+
+  onIslandTouchEnd(e: WechatMiniprogram.TouchEvent) {
+    const t = e.changedTouches?.[0];
+    const { room, candidateViews, selectedIndex } = this.data;
+    if (!t || !room || candidateViews.length <= 1) return;
+    const dx = t.clientX - this.touchStartX;
+    const dy = t.clientY - this.touchStartY;
+    if (Math.abs(dx) < 44 || Math.abs(dy) > 48) return;
+    const nextIdx =
+      dx < 0
+        ? Math.min(candidateViews.length - 1, selectedIndex + 1)
+        : Math.max(0, selectedIndex - 1);
+    if (nextIdx === selectedIndex) return;
+    lightHaptic();
+    const target = candidateViews[nextIdx];
+    const visuals = buildMapVisuals(room.participants, target, true);
+    this.setData(
+      {
+        selectedIndex: nextIdx,
+        currentCandidate: target,
+        lastVerify: null,
+        markers: visuals.markers,
+        polyline: visuals.polyline,
+        includePoints: visuals.includePoints,
+      },
+      () => fitMapToPoints('roomMap', visuals.includePoints, this.data.navBottom + 36, 340),
+    );
   },
 
   async onToggleVoteCurrent() {

@@ -3,7 +3,8 @@
 .left-group {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  gap: 10rpx;
+  min-width: 0;
 }
 
 .back-btn {
@@ -11,10 +12,36 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
-.locate-row {
-  gap: 14rpx;
+.room-float-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18rpx;
+  padding: 0 4rpx;
+}
+
+.room-code-float {
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+  height: 68rpx;
+  padding: 0 26rpx;
+  border-radius: 999rpx;
+}
+
+.rc-txt {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #111827;
+}
+
+.rc-copy {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #059669;
 }
 
 .empty-box {

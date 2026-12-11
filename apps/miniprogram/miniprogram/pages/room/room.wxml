@@ -34,13 +34,14 @@
         <view wx:if="{{memberViews.length > 0}}" class="avatar-stack">
           <view
             wx:for="{{memberViews}}"
+            wx:if="{{index < 3}}"
             wx:key="id"
             class="mini-avatar"
             style="background: {{item.avatarColor}};"
           >{{item.initial}}</view>
         </view>
-        <text class="top-pill-bold tabular">房间 {{room.code}}</text>
-        <text class="top-edit-hint">{{memberViews.length}}人 ›</text>
+        <text class="top-pill-bold tabular">{{memberViews.length}}人就位</text>
+        <text class="top-edit-hint">改 ›</text>
       </view>
     </view>
 
@@ -58,10 +59,13 @@
 
   <!-- ==================== 底部呼吸浮岛 ==================== -->
   <view class="bottom-wrap">
-    <view class="locate-row">
-      <view class="pill-glass locate-fab tap" hover-class="tap-on" bindtap="onCopyCode">
-        <image class="ic-sm" src="{{icons.copy}}" mode="aspectFit" />
+    <view class="room-float-tools">
+      <view wx:if="{{room}}" class="pill-glass room-code-float tap" hover-class="tap-on" bindtap="onCopyCode">
+        <text class="rc-txt tabular">房间 {{room.code}}</text>
+        <text class="rc-copy">复制</text>
       </view>
+      <view wx:else></view>
+
       <view class="pill-glass locate-fab tap" hover-class="tap-on" bindtap="onRefitMap">
         <image class="ic-sm" src="{{icons.locate}}" mode="aspectFit" />
       </view>
@@ -92,8 +96,13 @@
       </view>
     </view>
 
-    <!-- 正常投票与结果浮岛 -->
-    <view wx:elif="{{room && currentCandidate}}" class="floating-island island-pad">
+    <!-- 正常投票与结果浮岛（支持左右轻滑切换商圈） -->
+    <view
+      wx:elif="{{room && currentCandidate}}"
+      class="floating-island island-pad"
+      bindtouchstart="onIslandTouchStart"
+      bindtouchend="onIslandTouchEnd"
+    >
       <!-- 01 ~ 04 切换 + 右侧爱心赞成胶囊 -->
       <view class="res-top-row">
         <view class="num-tabs tabular">

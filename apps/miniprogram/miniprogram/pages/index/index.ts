@@ -204,6 +204,9 @@ function toCandidateDisplay(
 }
 
 Page<IndexPageData, WechatMiniprogram.IAnyObject>({
+  touchStartX: 0,
+  touchStartY: 0,
+
   data: {
     icons: ICONS,
     capsuleTop: 48,
@@ -415,6 +418,39 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
   onToggleLegsExpand() {
     lightHaptic();
     this.setData({ expandedLegs: !this.data.expandedLegs });
+  },
+
+  onIslandTouchStart(e: WechatMiniprogram.TouchEvent) {
+    const t = e.changedTouches?.[0];
+    if (!t) return;
+    this.touchStartX = t.clientX;
+    this.touchStartY = t.clientY;
+  },
+
+  onIslandTouchEnd(e: WechatMiniprogram.TouchEvent) {
+    const t = e.changedTouches?.[0];
+    if (!t || this.data.candidates.length <= 1) return;
+    const dx = t.clientX - this.touchStartX;
+    const dy = t.clientY - this.touchStartY;
+    if (Math.abs(dx) < 44 || Math.abs(dy) > 48) return;
+    const nextIdx =
+      dx < 0
+        ? Math.min(this.data.candidates.length - 1, this.data.selectedIndex + 1)
+        : Math.max(0, this.data.selectedIndex - 1);
+    if (nextIdx === this.data.selectedIndex) return;
+    lightHaptic();
+    const target = this.data.candidates[nextIdx];
+    const visuals = buildMapVisuals(this.data.participants, target, true);
+    this.setData(
+      {
+        selectedIndex: nextIdx,
+        currentCandidate: target,
+        markers: visuals.markers,
+        polyline: visuals.polyline,
+        includePoints: visuals.includePoints,
+      },
+      () => fitMapToPoints('mainMap', visuals.includePoints, this.data.navBottom + 36, 330),
+    );
   },
 
   onRefitMap() {

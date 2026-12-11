@@ -27,9 +27,11 @@
 .top-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10rpx;
-  padding: 0 26rpx;
+  gap: 8rpx;
+  padding: 0 24rpx;
   border-radius: 999rpx;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .emerald-dot {
@@ -43,20 +45,24 @@
   font-size: 25rpx;
   font-weight: 700;
   color: #111827;
+  white-space: nowrap;
 }
 
 .top-pill-muted {
   font-size: 24rpx;
   font-weight: 600;
   color: #52525b;
+  white-space: nowrap;
 }
 
 .top-people-pill {
   display: inline-flex;
   align-items: center;
-  gap: 14rpx;
-  padding: 0 24rpx 0 14rpx;
+  gap: 12rpx;
+  padding: 0 22rpx 0 12rpx;
   border-radius: 999rpx;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .avatar-stack {
@@ -85,6 +91,7 @@
 .top-edit-hint {
   font-size: 22rpx;
   color: #9ca3af;
+  white-space: nowrap;
 }
 
 /* ==================== 底部呼吸浮岛容器 ==================== */
