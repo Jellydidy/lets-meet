@@ -1,72 +1,149 @@
 <view class="page">
-  <view class="card top-card">
-    <view class="search-row">
-      <input
-        class="search-input"
-        value="{{query}}"
-        placeholder="搜地铁站、商圈或拼音（如 三里屯 / iapm）"
-        placeholder-class="ph"
-        bindinput="onSearchInput"
-      />
-      <view class="map-pick-btn" bindtap="onChooseMapLocation">地图选点</view>
-    </view>
-
-    <view class="inline-meta">
-      <view class="nick-wrap">
-        <text class="meta-lbl">称呼</text>
+  <!-- 顶部身份与出行方式卡 -->
+  <view class="surface-card top-panel">
+    <view class="identity-row">
+      <view class="nick-box">
+        <view class="avatar-dot" style="background: {{avatarColor}};">{{initial}}</view>
         <input
           class="nick-input"
           value="{{nickname}}"
           maxlength="12"
-          placeholder="输入昵称"
+          placeholder="输入称呼"
           placeholder-class="ph"
           bindinput="onNicknameInput"
         />
       </view>
-      <view class="mode-seg">
+
+      <view class="mode-pills">
         <view
-          class="mode-opt {{travelMode === 'transit' ? 'mode-active' : ''}}"
+          class="m-pill {{travelMode === 'transit' ? 'm-pill-on' : ''}}"
           data-mode="transit"
           bindtap="onSelectMode"
-        >地铁</view>
+        >
+          <image
+            class="ic-xs"
+            src="{{travelMode === 'transit' ? icons.subwayWhite : icons.subway}}"
+            mode="aspectFit"
+          />
+          <text>地铁</text>
+        </view>
         <view
-          class="mode-opt {{travelMode === 'taxi' ? 'mode-active' : ''}}"
+          class="m-pill {{travelMode === 'taxi' ? 'm-pill-on' : ''}}"
           data-mode="taxi"
           bindtap="onSelectMode"
-        >打车</view>
+        >
+          <image
+            class="ic-xs"
+            src="{{travelMode === 'taxi' ? icons.carWhite : icons.car}}"
+            mode="aspectFit"
+          />
+          <text>打车</text>
+        </view>
         <view
-          class="mode-opt {{travelMode === 'cycling' ? 'mode-active' : ''}}"
+          class="m-pill {{travelMode === 'cycling' ? 'm-pill-on' : ''}}"
           data-mode="cycling"
           bindtap="onSelectMode"
-        >骑行</view>
+        >
+          <image
+            class="ic-xs"
+            src="{{travelMode === 'cycling' ? icons.bikeWhite : icons.bike}}"
+            mode="aspectFit"
+          />
+          <text>骑行</text>
+        </view>
       </view>
     </view>
 
-    <view class="privacy-note">选附近地铁站即可，保护精确住址隐私</view>
+    <!-- 搜索框 + 地图选点 -->
+    <view class="search-bar">
+      <view class="search-field">
+        <image class="ic-sm" src="{{icons.search}}" mode="aspectFit" />
+        <input
+          class="search-input"
+          value="{{query}}"
+          placeholder="搜地铁站、商圈或拼音（如 三里屯 / iapm）"
+          placeholder-class="ph"
+          bindinput="onSearchInput"
+        />
+        <view wx:if="{{query}}" class="clear-btn" bindtap="onClearQuery">
+          <image class="ic-xs" src="{{icons.close}}" mode="aspectFit" />
+        </view>
+      </view>
+      <view class="map-btn tap-scale" hover-class="tap-active" bindtap="onChooseMapLocation">
+        <image class="ic-sm" src="{{icons.pinCoral}}" mode="aspectFit" />
+        <text>地图选</text>
+      </view>
+    </view>
+
+    <!-- 隐私友好提示 -->
+    <view class="privacy-strip">
+      <image class="ic-xs" src="{{icons.shieldGreen}}" mode="aspectFit" />
+      <text>选附近地铁站即可算准，无需暴露精确住址</text>
+    </view>
   </view>
 
-  <view class="list-head">
-    <text class="list-title">{{query ? '匹配站点' : '热门商圈与地铁枢纽'}}</text>
-    <text class="list-count">点选即生效</text>
+  <!-- 免打字：地铁线官方色横向快筛栏 -->
+  <scroll-view wx:if="{{!query}}" class="line-filter-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <view class="line-filter-track">
+      <view
+        class="lf-pill {{activeFilter === 'hotspots' ? 'lf-pill-dark' : ''}}"
+        data-filter="hotspots"
+        bindtap="onSelectFilter"
+      >热门商圈</view>
+      <view
+        class="lf-pill {{activeFilter === 'all' ? 'lf-pill-dark' : ''}}"
+        data-filter="all"
+        bindtap="onSelectFilter"
+      >全部枢纽</view>
+      <view
+        wx:for="{{lines}}"
+        wx:key="id"
+        class="lf-pill {{activeFilter === item.id ? 'lf-pill-colored' : ''}}"
+        style="{{activeFilter === item.id ? 'background:' + item.color + ';color:#FFFFFF;border-color:' + item.color + ';' : ''}}"
+        data-filter="{{item.id}}"
+        bindtap="onSelectFilter"
+      >
+        <view
+          wx:if="{{activeFilter !== item.id}}"
+          class="lf-dot"
+          style="background: {{item.color}};"
+        ></view>
+        <text>{{item.name}}</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="list-meta">
+    <text class="list-title">{{query ? '搜索匹配结果' : (activeFilter === 'hotspots' ? '精选商圈地铁站' : (activeFilter === 'all' ? '全部核心站点' : activeFilter + '号线沿线站点'))}}</text>
+    <text class="list-sub num">共 {{stations.length}} 站 · 点选即返回</text>
   </view>
 
+  <!-- 站点卡片流 -->
   <view class="station-list">
     <view
       wx:for="{{stations}}"
       wx:key="id"
-      class="card station-item"
+      class="surface-card st-card tap-scale"
+      hover-class="tap-active"
       data-id="{{item.id}}"
       bindtap="onPickStation"
     >
-      <view class="station-left">
-        <view class="station-top">
-          <text class="station-name">{{item.name}}站</text>
-          <text wx:if="{{item.hotspot}}" class="hot-dot">热门</text>
+      <view class="st-main">
+        <view class="st-title-row">
+          <text class="st-name">{{item.name}}站</text>
+          <text wx:if="{{item.hotspot}}" class="st-hot-tag">热门商圈</text>
         </view>
-        <text wx:if="{{item.hotspot}}" class="hotspot-sub">{{item.hotspot.name}}</text>
+        <text wx:if="{{item.hotspot}}" class="st-hotspot">{{item.hotspot.name}}</text>
       </view>
-      <view class="station-lines">
-        <text wx:for="{{item.lines}}" wx:for-item="line" wx:key="*this" class="line-pill">{{line}}号线</text>
+
+      <view class="st-badges">
+        <text
+          wx:for="{{item.lineBadges}}"
+          wx:for-item="lb"
+          wx:key="id"
+          class="st-line-badge"
+          style="background: {{lb.color}};"
+        >{{lb.label}}</text>
       </view>
     </view>
   </view>

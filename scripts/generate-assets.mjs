@@ -55,51 +55,95 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-function renderSoftDotPin(size, coreRgb, haloRgb) {
-  const rgba = Buffer.alloc(size * size * 4);
-  const cx = (size - 1) / 2;
-  const cy = (size - 1) / 2;
-  const rHalo = size * 0.46;
-  const rWhite = size * 0.34;
-  const rCore = size * 0.22;
+function blendPixel(rgba, offset, r, g, b, a) {
+  if (a <= 0) return;
+  const srcA = Math.min(1, Math.max(0, a / 255));
+  const dstA = rgba[offset + 3] / 255;
+  const outA = srcA + dstA * (1 - srcA);
+  if (outA <= 0) return;
+  rgba[offset] = Math.round((r * srcA + rgba[offset] * dstA * (1 - srcA)) / outA);
+  rgba[offset + 1] = Math.round((g * srcA + rgba[offset + 1] * dstA * (1 - srcA)) / outA);
+  rgba[offset + 2] = Math.round((b * srcA + rgba[offset + 2] * dstA * (1 - srcA)) / outA);
+  rgba[offset + 3] = Math.round(outA * 255);
+}
 
+function fillCircle(rgba, size, cx, cy, radius, rgb, maxAlpha = 255, softEdge = 1.4) {
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const dist = Math.hypot(x - cx, y - cy);
-      const offset = (y * size + x) * 4;
-
-      if (dist <= rCore) {
-        const edge = rCore - dist;
-        const t = edge < 1.2 ? Math.max(0, edge / 1.2) : 1;
-        rgba[offset] = Math.round(coreRgb[0] * t + 255 * (1 - t));
-        rgba[offset + 1] = Math.round(coreRgb[1] * t + 255 * (1 - t));
-        rgba[offset + 2] = Math.round(coreRgb[2] * t + 255 * (1 - t));
-        rgba[offset + 3] = 255;
-      } else if (dist <= rWhite) {
-        const edge = rWhite - dist;
-        const alpha = edge < 1.2 ? Math.max(0, Math.round((edge / 1.2) * 255)) : 255;
-        rgba[offset] = 255;
-        rgba[offset + 1] = 255;
-        rgba[offset + 2] = 255;
-        rgba[offset + 3] = alpha;
-      } else if (dist <= rHalo) {
-        const fade = 1 - (dist - rWhite) / (rHalo - rWhite);
-        rgba[offset] = haloRgb[0];
-        rgba[offset + 1] = haloRgb[1];
-        rgba[offset + 2] = haloRgb[2];
-        rgba[offset + 3] = Math.round(fade * fade * 96);
+      if (dist <= radius + softEdge) {
+        const t = dist <= radius - softEdge ? 1 : Math.max(0, (radius + softEdge - dist) / (2 * softEdge));
+        blendPixel(rgba, (y * size + x) * 4, rgb[0], rgb[1], rgb[2], Math.round(maxAlpha * t));
       }
     }
   }
+}
+
+function renderOriginBadge(size, colorRgb) {
+  const rgba = Buffer.alloc(size * size * 4);
+  const cx = (size - 1) / 2;
+  const cy = (size - 1) / 2;
+
+  // Ambient shadow
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dist = Math.hypot(x - cx, y - (cy + 3));
+      const maxR = size * 0.44;
+      if (dist < maxR) {
+        const f = 1 - dist / maxR;
+        blendPixel(rgba, (y * size + x) * 4, 15, 23, 42, Math.round(f * f * 70));
+      }
+    }
+  }
+
+  // Crisp white ring + vibrant core + subtle inner highlight dot
+  fillCircle(rgba, size, cx, cy, size * 0.34, [255, 255, 255], 255, 1.3);
+  fillCircle(rgba, size, cx, cy, size * 0.23, colorRgb, 255, 1.3);
+  fillCircle(rgba, size, cx, cy, size * 0.08, [255, 255, 255], 235, 1.1);
+
   return encodePng(size, size, rgba);
 }
 
-// Clean cobalt-indigo dot with soft halo for origins (72x72)
-const originPng = renderSoftDotPin(72, [59, 130, 246], [59, 130, 246]);
-fs.writeFileSync(path.join(assetsDir, 'pin-origin.png'), originPng);
+function renderTargetBeacon(size) {
+  const rgba = Buffer.alloc(size * size * 4);
+  const cx = (size - 1) / 2;
+  const cy = (size - 1) / 2;
 
-// Warm coral-orange target beacon with glow halo (84x84)
-const targetPng = renderSoftDotPin(84, [255, 90, 54], [255, 90, 54]);
-fs.writeFileSync(path.join(assetsDir, 'pin-target.png'), targetPng);
+  // Warm coral outer pulse halo
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dist = Math.hypot(x - cx, y - cy);
+      const maxR = size * 0.48;
+      if (dist < maxR) {
+        const f = 1 - dist / maxR;
+        blendPixel(rgba, (y * size + x) * 4, 255, 90, 54, Math.round(f * f * 115));
+      }
+    }
+  }
 
-console.log('[gen:assets] Generated refined C-end pin-origin.png and pin-target.png');
+  // White rim -> Obsidian ring -> Coral core -> White center spark
+  fillCircle(rgba, size, cx, cy, size * 0.37, [255, 255, 255], 255, 1.4);
+  fillCircle(rgba, size, cx, cy, size * 0.31, [24, 24, 27], 255, 1.4);
+  fillCircle(rgba, size, cx, cy, size * 0.19, [255, 90, 54], 255, 1.3);
+  fillCircle(rgba, size, cx, cy, size * 0.07, [255, 255, 255], 255, 1.1);
+
+  return encodePng(size, size, rgba);
+}
+
+const PALETTE_RGB = [
+  [255, 90, 54],   // 0: Coral
+  [37, 99, 235],   // 1: Cobalt Blue
+  [5, 150, 105],   // 2: Emerald
+  [124, 58, 237],  // 3: Violet
+  [217, 119, 6],   // 4: Amber
+  [219, 39, 119],  // 5: Rose
+];
+
+PALETTE_RGB.forEach((rgb, idx) => {
+  fs.writeFileSync(path.join(assetsDir, `pin-${idx}.png`), renderOriginBadge(84, rgb));
+});
+// Keep pin-origin.png as fallback alias to pin-1.png
+fs.writeFileSync(path.join(assetsDir, 'pin-origin.png'), renderOriginBadge(84, PALETTE_RGB[1]));
+fs.writeFileSync(path.join(assetsDir, 'pin-target.png'), renderTargetBeacon(96));
+
+console.log('[gen:assets] Generated 6 colored origin pins + target beacon in assets/');

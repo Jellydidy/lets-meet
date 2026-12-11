@@ -1,69 +1,115 @@
 page {
-  background-color: #f7f6f2;
+  background-color: #f6f5f0;
   color: #18181b;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif;
   font-size: 28rpx;
   line-height: 1.45;
   box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
 }
 
 view,
 text,
 button,
 input,
-scroll-view {
+scroll-view,
+swiper,
+swiper-item,
+image {
   box-sizing: border-box;
 }
 
-.card {
-  background: #ffffff;
-  border-radius: 32rpx;
-  box-shadow: 0 10rpx 32rpx rgba(24, 24, 27, 0.045);
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
-.btn-primary {
-  background: linear-gradient(135deg, #ff6b4a 0%, #ff4d2e 100%);
+/* 通用按压反馈：只变透明度与微缩放，绝不引起布局抖动 */
+.tap-scale {
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.tap-active {
+  opacity: 0.82;
+  transform: scale(0.975);
+}
+
+.tap-dim {
+  opacity: 0.68;
+}
+
+/* 磨砂悬浮玻璃质感 */
+.glass {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1rpx solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 10rpx 30rpx rgba(24, 24, 27, 0.10);
+}
+
+.surface-card {
+  background: #ffffff;
+  border-radius: 36rpx;
+  border: 1rpx solid rgba(24, 24, 27, 0.055);
+  box-shadow: 0 12rpx 36rpx rgba(24, 24, 27, 0.045);
+}
+
+/* 主按钮：暖珊瑚朱砂渐变 + 顶部内高光 */
+.btn-coral {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  background: linear-gradient(135deg, #ff6642 0%, #ea3e1e 100%);
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 700;
   border-radius: 999rpx;
   border: none;
-  font-size: 29rpx;
-  height: 88rpx;
-  line-height: 88rpx;
+  font-size: 30rpx;
+  height: 96rpx;
+  line-height: 96rpx;
   padding: 0 36rpx;
-  box-shadow: 0 12rpx 28rpx rgba(255, 86, 52, 0.28);
+  box-shadow: 0 14rpx 32rpx rgba(234, 62, 30, 0.28);
 }
 
-.btn-primary::after,
-.btn-secondary::after,
-.btn-soft::after {
+.btn-coral::after,
+.btn-ink::after,
+.btn-ivory::after {
   border: none;
 }
 
-.btn-secondary {
+.btn-ink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
   background: #18181b;
   color: #ffffff;
   font-weight: 600;
   border-radius: 999rpx;
   border: none;
   font-size: 26rpx;
-  height: 76rpx;
-  line-height: 76rpx;
+  height: 80rpx;
+  line-height: 80rpx;
   padding: 0 28rpx;
 }
 
-.btn-soft {
-  background: #f4f4f5;
-  color: #27272a;
+.btn-ivory {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  background: #f1f0eb;
+  color: #18181b;
   font-weight: 600;
   border-radius: 999rpx;
   border: none;
   font-size: 26rpx;
-  height: 76rpx;
-  line-height: 76rpx;
-  padding: 0 26rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  padding: 0 28rpx;
 }
 
+/* 公平度色牌 */
 .grade-S {
   background: #dcfce7;
   color: #15803d;

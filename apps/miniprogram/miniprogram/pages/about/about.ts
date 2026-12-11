@@ -1,3 +1,4 @@
+import type { LineInfo } from '@lets-meet/shared';
 import { APP_CONFIG } from '../../config';
 import { calculateFairMeetingPoints, getCityDataset, getTransitGraph } from '../../lib/engine';
 
@@ -8,6 +9,7 @@ interface CityMetricCard {
   edgeCount: number;
   hotspotCount: number;
   benchmarkMs: number;
+  lines: LineInfo[];
 }
 
 interface AboutPageData {
@@ -40,9 +42,17 @@ Page<AboutPageData, WechatMiniprogram.IAnyObject>({
         edgeCount: graph.stats.edgeCount,
         hotspotCount: graph.stats.hotspotCount,
         benchmarkMs: res.computeTimeMs,
+        lines: dataset.lines,
       };
     });
 
     this.setData({ metrics });
+  },
+
+  onCopyRepo() {
+    wx.setClipboardData({
+      data: 'https://github.com/Jellydidy/lets-meet',
+      success: () => wx.showToast({ title: 'GitHub 仓库链接已复制', icon: 'none' }),
+    });
   },
 });
