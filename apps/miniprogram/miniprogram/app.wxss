@@ -1,6 +1,6 @@
 page {
-  background-color: #f6f5f0;
-  color: #18181b;
+  background-color: #f4f5f6;
+  color: #111827;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif;
   font-size: 28rpx;
   line-height: 1.45;
@@ -13,119 +13,77 @@ text,
 button,
 input,
 scroll-view,
-swiper,
-swiper-item,
 image {
   box-sizing: border-box;
 }
 
-.num {
+.tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* 通用按压反馈：只变透明度与微缩放，绝不引起布局抖动 */
-.tap-scale {
-  transition: transform 120ms ease, opacity 120ms ease;
+/* 彻底解除微信 v2 button 默认 184px 宽度限制 */
+button.wx-btn-reset,
+button.wx-btn-reset:not([size='mini']) {
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 28rpx !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
 }
 
-.tap-active {
-  opacity: 0.82;
-  transform: scale(0.975);
+button.wx-btn-reset::after {
+  border: none !important;
 }
 
-.tap-dim {
-  opacity: 0.68;
+/* 触感按压反馈 */
+.tap {
+  transition: transform 110ms ease, opacity 110ms ease;
 }
 
-/* 磨砂悬浮玻璃质感 */
-.glass {
-  background: rgba(255, 255, 255, 0.92);
+.tap-on {
+  opacity: 0.78;
+  transform: scale(0.98);
+}
+
+/* 顶部磨砂胶囊 */
+.pill-glass {
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1rpx solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 10rpx 30rpx rgba(24, 24, 27, 0.10);
+  border: 1rpx solid rgba(17, 24, 39, 0.06);
+  box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.07);
 }
 
-.surface-card {
-  background: #ffffff;
-  border-radius: 36rpx;
-  border: 1rpx solid rgba(24, 24, 27, 0.055);
-  box-shadow: 0 12rpx 36rpx rgba(24, 24, 27, 0.045);
+/* 底部呼吸浮岛 */
+.floating-island {
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border-radius: 56rpx;
+  border: 1rpx solid rgba(17, 24, 39, 0.06);
+  box-shadow: 0 24rpx 64rpx rgba(15, 23, 42, 0.14);
 }
 
-/* 主按钮：暖珊瑚朱砂渐变 + 顶部内高光 */
-.btn-coral {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-  background: linear-gradient(135deg, #ff6642 0%, #ea3e1e 100%);
-  color: #ffffff;
-  font-weight: 700;
-  border-radius: 999rpx;
-  border: none;
-  font-size: 30rpx;
-  height: 96rpx;
-  line-height: 96rpx;
-  padding: 0 36rpx;
-  box-shadow: 0 14rpx 32rpx rgba(234, 62, 30, 0.28);
+/* 统一微图标尺寸 */
+.ic-xs {
+  width: 28rpx;
+  height: 28rpx;
+  flex-shrink: 0;
 }
 
-.btn-coral::after,
-.btn-ink::after,
-.btn-ivory::after {
-  border: none;
+.ic-sm {
+  width: 32rpx;
+  height: 32rpx;
+  flex-shrink: 0;
 }
 
-.btn-ink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10rpx;
-  background: #18181b;
-  color: #ffffff;
-  font-weight: 600;
-  border-radius: 999rpx;
-  border: none;
-  font-size: 26rpx;
-  height: 80rpx;
-  line-height: 80rpx;
-  padding: 0 28rpx;
-}
-
-.btn-ivory {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10rpx;
-  background: #f1f0eb;
-  color: #18181b;
-  font-weight: 600;
-  border-radius: 999rpx;
-  border: none;
-  font-size: 26rpx;
-  height: 80rpx;
-  line-height: 80rpx;
-  padding: 0 28rpx;
-}
-
-/* 公平度色牌 */
-.grade-S {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.grade-A {
-  background: #e0f2fe;
-  color: #0369a1;
-}
-
-.grade-B {
-  background: #ffedd5;
-  color: #c2410c;
-}
-
-.grade-C {
-  background: #fee2e2;
-  color: #b91c1c;
+.ic-md {
+  width: 36rpx;
+  height: 36rpx;
+  flex-shrink: 0;
 }

@@ -1,15 +1,15 @@
 .page {
   min-height: 100vh;
-  background: #f6f5f0;
+  background: #f4f5f6;
   padding: 24rpx 28rpx 64rpx;
 }
 
 .hero-bento {
   padding: 36rpx 32rpx;
-  border-radius: 36rpx;
-  background: #18181b;
+  border-radius: 40rpx;
+  background: #111827;
   color: #ffffff;
-  box-shadow: 0 16rpx 36rpx rgba(24, 24, 27, 0.14);
+  box-shadow: 0 16rpx 36rpx rgba(15, 23, 42, 0.12);
 }
 
 .brand-row {
@@ -35,7 +35,7 @@
   display: block;
   margin-top: 4rpx;
   font-size: 22rpx;
-  color: #ff8a70;
+  color: #34d399;
   font-weight: 600;
 }
 
@@ -64,7 +64,7 @@
 }
 
 .h-pill-copy {
-  background: #ff5a36;
+  background: #059669;
   color: #ffffff;
 }
 
@@ -76,6 +76,8 @@
 }
 
 .city-bento {
+  background: #ffffff;
+  border-radius: 36rpx;
   padding: 28rpx;
   margin-bottom: 18rpx;
 }
@@ -95,8 +97,8 @@
 .cb-bench {
   font-size: 22rpx;
   font-weight: 700;
-  color: #ea3e1e;
-  background: #fff1eb;
+  color: #059669;
+  background: #ecfdf5;
   padding: 6rpx 16rpx;
   border-radius: 999rpx;
 }
@@ -148,6 +150,8 @@
 }
 
 .arch-bento {
+  background: #ffffff;
+  border-radius: 36rpx;
   padding: 30rpx 28rpx;
 }
 
@@ -164,7 +168,7 @@
 .arch-idx {
   font-size: 26rpx;
   font-weight: 800;
-  color: #ff5a36;
+  color: #059669;
   padding-top: 2rpx;
 }
 

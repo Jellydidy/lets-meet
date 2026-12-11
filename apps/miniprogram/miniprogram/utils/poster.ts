@@ -1,6 +1,6 @@
 import type { CityId, FairnessStrategy, MeetingCandidateResult } from '@lets-meet/shared';
 import { getCityDataset } from '../lib/engine';
-import { AVATAR_PALETTE, buildLineBadges } from './map';
+import { AVATAR_PALETTE } from './map';
 
 export interface PosterPayload {
   cityId: CityId;
@@ -21,7 +21,6 @@ interface Canvas2DContext {
   lineWidth: number;
   font: string;
   textAlign: 'left' | 'center' | 'right';
-  setLineDash(segments: number[]): void;
   scale(x: number, y: number): void;
   fillRect(x: number, y: number, w: number, h: number): void;
   beginPath(): void;
@@ -36,7 +35,7 @@ interface Canvas2DContext {
 }
 
 const STRATEGY_LABELS: Record<FairnessStrategy, string> = {
-  fair: '最公平折中',
+  fair: '公平折中',
   min_total: '总耗时最短',
   care_someone: '偏心照顾',
 };
@@ -65,7 +64,7 @@ function drawRoundRect(
 
 function drawDecisionPoster(canvas: Canvas2DNode, dpr: number, payload: PosterPayload): void {
   const width = 720;
-  const height = 1040;
+  const height = 980;
   canvas.width = width * dpr;
   canvas.height = height * dpr;
 
@@ -73,178 +72,103 @@ function drawDecisionPoster(canvas: Canvas2DNode, dpr: number, payload: PosterPa
   ctx.scale(dpr, dpr);
 
   const dataset = getCityDataset(payload.cityId);
-  const lineBadges = buildLineBadges(dataset, payload.candidate.lines);
+  const minT = Math.round(payload.candidate.minMinutes);
+  const maxT = Math.round(payload.candidate.maxMinutes);
 
-  // 1. Warm ivory gallery background
-  ctx.fillStyle = '#F6F5F0';
+  // Clean cool alabaster background
+  ctx.fillStyle = '#F4F5F6';
   ctx.fillRect(0, 0, width, height);
 
-  // Top editorial brand eyebrow
-  ctx.fillStyle = '#EA3E1E';
-  ctx.font = 'bold 22px sans-serif';
+  // Pure white floating island card
+  const cardX = 44;
+  const cardY = 56;
+  const cardW = width - 88;
+  const cardH = 836;
+  ctx.fillStyle = '#FFFFFF';
+  drawRoundRect(ctx, cardX, cardY, cardW, cardH, 44);
+  ctx.fill();
+
+  // Top emerald dot + eyebrow
+  ctx.fillStyle = '#10B981';
+  ctx.beginPath();
+  ctx.arc(96, 120, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#71717A';
+  ctx.font = 'bold 21px sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText(
-    `LETS MEET · ${dataset.cityName}聚会碰头票${payload.roomCode ? `  #${payload.roomCode}` : ''}`,
-    48,
-    66,
+    `好久不见 · ${dataset.cityName}碰头约定${payload.roomCode ? ` · #${payload.roomCode}` : ''}`,
+    114,
+    127,
   );
 
-  ctx.fillStyle = '#71717A';
-  ctx.font = '20px sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(STRATEGY_LABELS[payload.strategy], width - 48, 66);
-
-  // 2. Main boarding-pass white ticket card
-  const cardX = 40;
-  const cardY = 92;
-  const cardW = width - 80;
-  const cardH = 856;
-
-  ctx.fillStyle = '#FFFFFF';
-  drawRoundRect(ctx, cardX, cardY, cardW, cardH, 36);
-  ctx.fill();
-
-  // Top coral rank pill & fairness seal
-  ctx.fillStyle = '#FF5A36';
-  drawRoundRect(ctx, 76, 132, 168, 38, 19);
+  ctx.fillStyle = '#111827';
+  drawRoundRect(ctx, width - 208, 100, 120, 38, 19);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 20px sans-serif';
+  ctx.font = 'bold 18px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('最佳碰头推荐', 160, 158);
+  ctx.fillText(STRATEGY_LABELS[payload.strategy], width - 148, 125);
 
-  ctx.fillStyle = '#18181B';
-  drawRoundRect(ctx, width - 216, 132, 140, 38, 19);
-  ctx.fill();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(`公平 ${payload.candidate.fairnessGrade} 级`, width - 146, 158);
-
-  // Hero destination title
-  ctx.fillStyle = '#18181B';
-  ctx.font = 'bold 48px sans-serif';
+  // Big clean destination title
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 52px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(payload.candidate.name, 76, 232, cardW - 72);
+  ctx.fillText(payload.candidate.name, 88, 224, cardW - 88);
 
-  // Station + official subway colored pills
-  ctx.fillStyle = '#52525B';
+  ctx.fillStyle = '#71717A';
+  ctx.font = '24px sans-serif';
+  ctx.fillText(
+    `${payload.candidate.stationName}站（${payload.candidate.lines.join('/')}号线）`,
+    88,
+    270,
+  );
+
+  // Natural human summary sentence
+  ctx.fillStyle = '#059669';
   ctx.font = 'bold 24px sans-serif';
-  ctx.fillText(`${payload.candidate.stationName}地铁站`, 76, 276);
+  ctx.fillText(`大家路上都在 ${minT}~${maxT} 分钟内，不用谁特意绕远`, 88, 326, cardW - 88);
 
-  let pillX = 76 + (payload.candidate.stationName.length + 3) * 24 + 8;
-  lineBadges.slice(0, 4).forEach((lb) => {
-    const pillW = lb.label.length * 18 + 24;
-    ctx.fillStyle = lb.color;
-    drawRoundRect(ctx, pillX, 252, pillW, 32, 16);
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(lb.label, pillX + pillW / 2, 274);
-    pillX += pillW + 10;
-  });
+  // Subtle divider
+  ctx.fillStyle = '#F4F4F5';
+  ctx.fillRect(88, 366, cardW - 88, 2);
 
-  // Ticket perforation dashed line + left/right semicircular cutouts
-  const perfY = 324;
-  ctx.strokeStyle = '#E4E4E7';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([8, 8]);
-  ctx.beginPath();
-  ctx.moveTo(cardX + 24, perfY);
-  ctx.lineTo(cardX + cardW - 24, perfY);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.fillStyle = '#F6F5F0';
-  ctx.beginPath();
-  ctx.arc(cardX, perfY, 18, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(cardX + cardW, perfY, 18, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 3 Bento KPI stats
-  ctx.fillStyle = '#FAF9F5';
-  drawRoundRect(ctx, 76, 356, cardW - 72, 132, 24);
-  ctx.fill();
-
-  const kpis = [
-    { label: '人均路上', val: `${payload.candidate.avgMinutes}分`, accent: false },
-    { label: '最大仅差', val: `${payload.candidate.spreadMinutes}分`, accent: true },
-    { label: '最久到达', val: `${payload.candidate.maxMinutes}分`, accent: false },
-  ];
-  kpis.forEach((k, idx) => {
-    const cx = 172 + idx * 188;
-    ctx.fillStyle = k.accent ? '#EA3E1E' : '#18181B';
-    ctx.font = 'bold 38px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(k.val, cx, 416);
-
-    ctx.fillStyle = '#71717A';
-    ctx.font = '20px sans-serif';
-    ctx.fillText(k.label, cx, 452);
-  });
-
-  // Participant travel bars
-  ctx.fillStyle = '#18181B';
-  ctx.font = 'bold 26px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('同行好友路上耗时', 76, 542);
-
-  const maxBarMin = Math.max(25, payload.candidate.maxMinutes);
-  const legs = payload.candidate.legs.slice(0, 5);
-
+  // Clean participant rows
+  const legs = payload.candidate.legs.slice(0, 6);
   legs.forEach((leg, idx) => {
-    const rowY = 594 + idx * 62;
+    const y = 432 + idx * 72;
     const color = AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
 
-    // Colored dot
+    ctx.fillStyle = '#F8FAFC';
+    drawRoundRect(ctx, 88, y - 38, cardW - 88, 58, 20);
+    ctx.fill();
+
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(86, rowY - 8, 7, 0, Math.PI * 2);
+    ctx.arc(118, y - 9, 8, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#18181B';
-    ctx.font = 'bold 22px sans-serif';
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 24px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`${leg.nickname} · ${leg.originName}`, 104, rowY, 240);
+    ctx.fillText(leg.nickname, 142, y, 160);
 
-    // Track
-    ctx.fillStyle = '#F1F0EB';
-    drawRoundRect(ctx, 356, rowY - 17, 196, 16, 8);
-    ctx.fill();
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = '22px sans-serif';
+    ctx.fillText(`${leg.originName.replace(/站$/, '')}出发`, 260, y, 180);
 
-    // Fill
-    const fillW = Math.max(26, Math.round((leg.totalMinutes / maxBarMin) * 196));
-    ctx.fillStyle = color;
-    drawRoundRect(ctx, 356, rowY - 17, fillW, 16, 8);
-    ctx.fill();
-
-    ctx.fillStyle = '#18181B';
-    ctx.font = 'bold 23px sans-serif';
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 25px sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(`${leg.totalMinutes}分`, width - 76, rowY);
+    ctx.fillText(`约 ${Math.round(leg.totalMinutes)} 分钟`, width - 114, y);
   });
 
-  // Vibe tags
-  let tagX = 76;
-  payload.candidate.hotspotTags.slice(0, 3).forEach((tag) => {
-    const label = `# ${tag}`;
-    const tagW = label.length * 20 + 28;
-    ctx.fillStyle = '#F6F5F0';
-    drawRoundRect(ctx, tagX, 886, tagW, 38, 19);
-    ctx.fill();
-    ctx.fillStyle = '#52525B';
-    ctx.font = 'bold 19px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, tagX + tagW / 2, 912);
-    tagX += tagW + 12;
-  });
-
-  // Bottom signature
-  ctx.fillStyle = '#71717A';
-  ctx.font = '21px sans-serif';
+  // Footer
+  ctx.fillStyle = '#9CA3AF';
+  ctx.font = '20px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('微信搜「好久不见-聚会地点选取」· 约饭见面，谁也不绕远路', width / 2, 998);
+  ctx.fillText('微信搜「好久不见-聚会地点选取」· 约饭见面不绕远路', width / 2, 944);
 }
 
 export function exportPosterAndPreview(
@@ -256,7 +180,7 @@ export function exportPosterAndPreview(
   payload: PosterPayload,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
-    wx.showLoading({ title: '绘制碰头票根...' });
+    wx.showLoading({ title: '生成分享卡...' });
     const query = wx.createSelectorQuery().in(pageContext);
     query
       .select(canvasSelector)

@@ -1,12 +1,12 @@
 import type { CityTransitDataset, MeetingCandidateResult, ParticipantInput } from '@lets-meet/shared';
 
 export const AVATAR_PALETTE = [
-  '#FF5A36', // 0: Coral
-  '#2563EB', // 1: Cobalt Blue
-  '#059669', // 2: Emerald
-  '#7C3AED', // 3: Violet
-  '#D97706', // 4: Amber
-  '#DB2777', // 5: Rose
+  '#10B981', // 0: Emerald
+  '#3B82F6', // 1: Blue
+  '#F59E0B', // 2: Amber
+  '#8B5CF6', // 3: Violet
+  '#EC4899', // 4: Pink
+  '#0EA5E9', // 5: Sky
 ];
 
 export interface LineBadgeItem {
@@ -69,9 +69,15 @@ export interface MapVisualData {
   includePoints: Array<{ latitude: number; longitude: number }>;
 }
 
+/**
+ * Plan A Map Visuals:
+ * - Origins show clean colored tokens WITHOUT always-on text bubbles (`BYCLICK`), eliminating bubble overlap.
+ * - ONLY the active destination displays a crisp obsidian floating landmark pill (`ALWAYS`).
+ */
 export function buildMapVisuals(
   participants: ParticipantInput[],
   selectedCandidate: MeetingCandidateResult | null,
+  showRoutes = true,
 ): MapVisualData {
   const markers: MapMarkerItem[] = [];
   const polyline: MapPolylineItem[] = [];
@@ -82,8 +88,7 @@ export function buildMapVisuals(
     const lineColor = AVATAR_PALETTE[paletteIdx];
     const leg = selectedCandidate?.legs.find((l) => l.participantId === p.id);
     const shortOrigin = p.originName.replace(/站$/, '');
-    const labelName = shortOrigin.length > 5 ? shortOrigin.slice(0, 5) : shortOrigin;
-    const labelText = leg ? `${labelName} · ${leg.totalMinutes}分` : labelName;
+    const clickLabel = leg ? `${p.nickname}（${shortOrigin} · ${leg.totalMinutes}分）` : `${p.nickname} · ${shortOrigin}`;
 
     markers.push({
       id: idx + 1,
@@ -94,21 +99,21 @@ export function buildMapVisuals(
       height: 28,
       anchor: { x: 0.5, y: 0.5 },
       callout: {
-        content: labelText,
-        color: '#18181B',
+        content: clickLabel,
+        color: '#111827',
         fontSize: 11,
-        borderRadius: 14,
+        borderRadius: 12,
         bgColor: '#FFFFFF',
         padding: 6,
         borderWidth: 1,
-        borderColor: 'rgba(24,24,27,0.10)',
-        display: 'ALWAYS',
+        borderColor: 'rgba(17,24,39,0.08)',
+        display: 'BYCLICK',
       },
     });
 
     includePoints.push({ latitude: p.point.lat, longitude: p.point.lng });
 
-    if (selectedCandidate) {
+    if (showRoutes && selectedCandidate) {
       polyline.push({
         points: [
           { latitude: p.point.lat, longitude: p.point.lng },
@@ -121,10 +126,10 @@ export function buildMapVisuals(
     }
   });
 
-  if (selectedCandidate) {
+  if (showRoutes && selectedCandidate) {
     const shortTarget =
-      selectedCandidate.name.length > 11
-        ? `${selectedCandidate.name.slice(0, 11)}…`
+      selectedCandidate.name.length > 12
+        ? `${selectedCandidate.name.slice(0, 12)}…`
         : selectedCandidate.name;
 
     markers.push({
@@ -132,15 +137,15 @@ export function buildMapVisuals(
       latitude: selectedCandidate.lat,
       longitude: selectedCandidate.lng,
       iconPath: '/assets/pin-target.png',
-      width: 36,
-      height: 36,
+      width: 34,
+      height: 34,
       anchor: { x: 0.5, y: 0.5 },
       callout: {
-        content: `碰头 · ${shortTarget}`,
+        content: shortTarget,
         color: '#FFFFFF',
         fontSize: 12,
-        borderRadius: 16,
-        bgColor: '#18181B',
+        borderRadius: 14,
+        bgColor: '#111827',
         padding: 8,
         display: 'ALWAYS',
       },
@@ -154,20 +159,23 @@ export function buildMapVisuals(
   return { markers, polyline, includePoints };
 }
 
+/**
+ * Center points cleanly in the upper open sky above the bottom floating island.
+ */
 export function fitMapToPoints(
   mapId: string,
   points: Array<{ latitude: number; longitude: number }>,
-  topPadding = 120,
-  bottomPadding = 76,
+  topPaddingPx = 110,
+  bottomIslandPx = 330,
 ): void {
   if (!points || points.length === 0) return;
   try {
     const ctx = wx.createMapContext(mapId);
     ctx.includePoints({
       points,
-      padding: [topPadding, 54, bottomPadding, 54],
+      padding: [topPaddingPx, 52, bottomIslandPx, 52],
     });
   } catch {
-    // ignore if map context is not ready yet
+    // ignore when map is mounting
   }
 }

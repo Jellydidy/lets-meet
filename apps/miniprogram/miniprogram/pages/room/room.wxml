@@ -1,372 +1,379 @@
-<view class="page">
-  <!-- 顶部沉浸式地图舞台 -->
-  <view class="map-stage {{mapExpanded ? 'map-stage-expanded' : ''}}">
-    <map
-      id="roomMap"
-      class="map-canvas"
-      latitude="{{mapLat}}"
-      longitude="{{mapLng}}"
-      markers="{{markers}}"
-      polyline="{{polyline}}"
-    />
+<view class="screen">
+  <!-- 100% 全屏呼吸感地图 -->
+  <map
+    id="roomMap"
+    class="fullscreen-map"
+    latitude="{{mapLat}}"
+    longitude="{{mapLng}}"
+    markers="{{markers}}"
+    polyline="{{polyline}}"
+  />
 
-    <!-- 顶部磨砂返回与房间短码胶囊 -->
-    <view
-      class="top-float-bar"
-      style="top: {{capsuleTop}}px; height: {{capsuleHeight}}px; padding-right: {{capsuleRightInset}}px;"
-    >
-      <view class="left-nav-group">
-        <view
-          class="glass back-circle tap-scale"
-          hover-class="tap-active"
-          style="width: {{capsuleHeight}}px; height: {{capsuleHeight}}px;"
-          bindtap="onGoBack"
-        >
-          <image class="ic-sm" src="{{icons.chevronLeft}}" mode="aspectFit" />
-        </view>
-        <view
-          class="glass code-capsule tap-scale"
-          hover-class="tap-active"
-          style="height: {{capsuleHeight}}px;"
-          bindtap="onCopyCode"
-        >
-          <text class="code-num num">房间 {{code}}</text>
-          <image class="ic-xs" src="{{icons.copy}}" mode="aspectFit" />
-        </view>
-      </view>
-    </view>
-
-    <!-- 地图工具钮 -->
-    <view class="map-fab-col">
-      <view class="glass fab-circle tap-scale" hover-class="tap-active" bindtap="onManualRefresh">
-        <image class="ic-sm" src="{{icons.refresh}}" mode="aspectFit" />
-      </view>
-      <view class="glass fab-circle tap-scale" hover-class="tap-active" bindtap="onRefitMap">
-        <image class="ic-sm" src="{{icons.locate}}" mode="aspectFit" />
-      </view>
-      <view class="glass fab-circle tap-scale" hover-class="tap-active" bindtap="onToggleMapExpand">
-        <image class="ic-sm" src="{{mapExpanded ? icons.collapse : icons.expand}}" mode="aspectFit" />
-      </view>
-    </view>
-  </view>
-
-  <!-- 圆角工作台 -->
-  <view class="sheet">
-    <view class="sheet-handle-wrap" bindtap="onToggleMapExpand">
-      <view class="sheet-handle"></view>
-    </view>
-
-    <view wx:if="{{!room && !loading}}" class="surface-card empty-card">
-      <text class="empty-title">未找到房间 {{code}}</text>
-      <text class="empty-desc">房间可能已过期，点击左上角返回重新发起</text>
-    </view>
-
-    <block wx:if="{{room}}">
-      <view class="room-banner">
-        <view>
-          <text class="room-title">{{room.title}}</text>
-          <view class="live-row">
-            <view class="live-dot"></view>
-            <text class="live-txt">{{room.participants.length}} 位好友已就位 · 实时同步</text>
-          </view>
-        </view>
+  <!-- ==================== 顶部极简单行悬浮栏 ==================== -->
+  <view
+    class="top-bar"
+    style="top: {{capsuleTop}}px; height: {{capsuleHeight}}px; padding-right: {{capsuleRightInset}}px;"
+  >
+    <view class="left-group">
+      <view
+        class="pill-glass back-btn tap"
+        hover-class="tap-on"
+        style="width: {{capsuleHeight}}px; height: {{capsuleHeight}}px;"
+        bindtap="onGoBack"
+      >
+        <image class="ic-sm" src="{{icons.chevronLeft}}" mode="aspectFit" />
       </view>
 
-      <!-- 好友横向条 -->
-      <scroll-view class="friends-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
-        <view class="friends-track">
+      <view
+        wx:if="{{room}}"
+        class="pill-glass top-people-pill tap"
+        hover-class="tap-on"
+        style="height: {{capsuleHeight}}px;"
+        bindtap="onOpenMembersSheet"
+      >
+        <view wx:if="{{memberViews.length > 0}}" class="avatar-stack">
           <view
             wx:for="{{memberViews}}"
             wx:key="id"
-            class="friend-chip tap-scale {{room.strategy === 'care_someone' && room.careParticipantId === item.id ? 'friend-chip-cared' : ''}}"
-            hover-class="tap-active"
-            data-id="{{item.id}}"
-            bindtap="onTapMember"
-          >
-            <view class="friend-avatar" style="background: {{item.avatarColor}};">{{item.initial}}</view>
-            <view class="friend-meta">
-              <view class="friend-line1">
-                <text class="friend-station">{{item.shortOrigin}}</text>
-                <image class="ic-xxs mode-ic" src="{{item.modeIcon}}" mode="aspectFit" />
-              </view>
-              <text class="friend-nick">{{item.nickname}}</text>
-            </view>
-            <image
-              wx:if="{{room.strategy === 'care_someone' && room.careParticipantId === item.id}}"
-              class="ic-xs"
-              src="{{icons.heartCoralFilled}}"
-              mode="aspectFit"
-            />
-          </view>
-
-          <view class="friend-add tap-scale" hover-class="tap-active" bindtap="onAddMyOrigin">
-            <image class="ic-sm" src="{{icons.plusCoral}}" mode="aspectFit" />
-            <text>填我的位置</text>
-          </view>
+            class="mini-avatar"
+            style="background: {{item.avatarColor}};"
+          >{{item.initial}}</view>
         </view>
-      </scroll-view>
+        <text class="top-pill-bold tabular">房间 {{room.code}}</text>
+        <text class="top-edit-hint">{{memberViews.length}}人 ›</text>
+      </view>
+    </view>
 
-      <!-- 策略栏 -->
-      <view class="pref-strip">
-        <view class="strategy-track">
-          <view
-            class="strat-tab {{room.strategy === 'fair' ? 'strat-tab-on' : ''}}"
-            data-strategy="fair"
-            bindtap="onChangeStrategy"
-          >最公平</view>
-          <view
-            class="strat-tab {{room.strategy === 'min_total' ? 'strat-tab-on' : ''}}"
-            data-strategy="min_total"
-            bindtap="onChangeStrategy"
-          >最快总耗时</view>
-          <view
-            class="strat-tab {{room.strategy === 'care_someone' ? 'strat-tab-on' : ''}}"
-            data-strategy="care_someone"
-            bindtap="onChangeStrategy"
-          >偏心照顾</view>
+    <view
+      wx:if="{{room}}"
+      class="pill-glass top-pill tap"
+      hover-class="tap-on"
+      style="height: {{capsuleHeight}}px;"
+      bindtap="onOpenPrefSheet"
+    >
+      <text class="top-pill-bold">{{strategyLabel}}</text>
+      <image class="ic-xs" src="{{icons.chevronDown}}" mode="aspectFit" />
+    </view>
+  </view>
+
+  <!-- ==================== 底部呼吸浮岛 ==================== -->
+  <view class="bottom-wrap">
+    <view class="locate-row">
+      <view class="pill-glass locate-fab tap" hover-class="tap-on" bindtap="onCopyCode">
+        <image class="ic-sm" src="{{icons.copy}}" mode="aspectFit" />
+      </view>
+      <view class="pill-glass locate-fab tap" hover-class="tap-on" bindtap="onRefitMap">
+        <image class="ic-sm" src="{{icons.locate}}" mode="aspectFit" />
+      </view>
+    </view>
+
+    <!-- 房间不存在 -->
+    <view wx:if="{{!room && !loading}}" class="floating-island island-pad empty-box">
+      <text class="res-name">未找到房间 {{code}}</text>
+      <text class="res-summary">房间可能已过期，返回首页即可重新发起</text>
+      <view class="action-obsidian full-cta tap" hover-class="tap-on" bindtap="onGoBack">
+        返回首页
+      </view>
+    </view>
+
+    <!-- 房间刚创建暂无成员 -->
+    <view wx:elif="{{room && !currentCandidate}}" class="floating-island island-pad">
+      <text class="res-name">{{room.title}}</text>
+      <text class="res-summary">房间 {{room.code}} 已就绪，先填上你的位置或直接发群里叫大家填</text>
+      <view class="room-cta-row">
+        <view class="action-secondary tap" hover-class="tap-on" bindtap="onOpenPickerForNew">
+          + 填我的位置
         </view>
-
-        <view class="scope-pill tap-scale" hover-class="tap-active" bindtap="onToggleScope">
-          <text>{{room.scope === 'hotspots' ? '商圈优先' : '全城站点'}}</text>
+        <view class="share-wrap">
+          <button class="wx-btn-reset share-obsidian tap" hover-class="tap-on" open-type="share">
+            转发微信群 · 邀好友
+          </button>
         </view>
       </view>
+    </view>
 
-      <view wx:if="{{lastVerify}}" class="verify-toast">
-        <image class="ic-xs" src="{{icons.checkEmerald}}" mode="aspectFit" />
-        <text>已校验「{{lastVerify.stationName}}」耗时（缓存命中 {{lastVerify.cacheHits}} 条）</text>
-      </view>
-
-      <!-- 登机牌式轮播投票卡 -->
-      <view wx:if="{{candidateViews.length > 0}}" class="carousel-wrap">
-        <swiper
-          class="dest-swiper"
-          style="height: {{swiperHeightRpx}}rpx;"
-          current="{{selectedIndex}}"
-          previous-margin="28rpx"
-          next-margin="44rpx"
-          duration="260"
-          easing-function="easeOutCubic"
-          bindchange="onSwiperChange"
-        >
-          <swiper-item wx:for="{{candidateViews}}" wx:key="stationId" class="dest-swiper-item">
-            <view class="surface-card ticket-card {{selectedIndex === index ? 'ticket-active' : 'ticket-inactive'}}">
-              <view class="ticket-head">
-                <view class="ticket-badges">
-                  <text class="rank-chip {{index === 0 ? 'rank-chip-top' : ''}}">{{item.rankLabel}}</text>
-                  <text class="grade-chip grade-{{item.fairnessGrade}}">{{item.gradeText}}</text>
-                </view>
-
-                <!-- 爱心赞成投票胶囊 -->
-                <view
-                  class="vote-capsule tap-scale {{item.votedByMe ? 'vote-capsule-on' : ''}}"
-                  hover-class="tap-active"
-                  data-station-id="{{item.stationId}}"
-                  catchtap="onToggleVote"
-                >
-                  <image
-                    class="ic-xs"
-                    src="{{item.votedByMe ? icons.heartWhiteFilled : icons.heartOutline}}"
-                    mode="aspectFit"
-                  />
-                  <text class="num">{{item.votedByMe ? '已赞成' : '赞成'}} {{item.voteCount}}</text>
-                </view>
-              </view>
-
-              <text class="ticket-title">{{item.name}}</text>
-              <view class="subway-row">
-                <text class="station-label">{{item.stationName}}站</text>
-                <view class="line-badges">
-                  <text
-                    wx:for="{{item.lineBadges}}"
-                    wx:for-item="lb"
-                    wx:key="id"
-                    class="metro-badge"
-                    style="background: {{lb.color}};"
-                  >{{lb.label}}</text>
-                </view>
-              </view>
-
-              <view class="ticket-perf">
-                <view class="notch notch-l"></view>
-                <view class="perf-dash"></view>
-                <view class="notch notch-r"></view>
-              </view>
-
-              <view class="kpi-bento num">
-                <view class="kpi-cell">
-                  <text class="kpi-val">{{item.avgMinutes}}<text class="kpi-u">分</text></text>
-                  <text class="kpi-cap">人均路上</text>
-                </view>
-                <view class="kpi-sep"></view>
-                <view class="kpi-cell">
-                  <text class="kpi-val kpi-coral">{{item.spreadMinutes}}<text class="kpi-u">分</text></text>
-                  <text class="kpi-cap">最大仅差</text>
-                </view>
-                <view class="kpi-sep"></view>
-                <view class="kpi-cell">
-                  <text class="kpi-val">{{item.maxMinutes}}<text class="kpi-u">分</text></text>
-                  <text class="kpi-cap">最久到达</text>
-                </view>
-              </view>
-
-              <view class="legs-box">
-                <view wx:for="{{item.legViews}}" wx:for-item="leg" wx:key="participantId" class="leg-row">
-                  <view class="leg-top">
-                    <view class="leg-person">
-                      <view class="leg-dot" style="background: {{leg.avatarColor}};"></view>
-                      <text class="leg-nick">{{leg.nickname}}</text>
-                      <text class="leg-origin">{{leg.originName}}</text>
-                    </view>
-                    <view class="leg-eta num">
-                      <text class="leg-mode-pill">{{leg.modeBadge}}</text>
-                      <text class="leg-mins">{{leg.totalMinutes}}分</text>
-                    </view>
-                  </view>
-                  <view class="leg-bar-bg">
-                    <view
-                      class="leg-bar-fill"
-                      style="width: {{leg.barPercent}}%; background: {{leg.avatarColor}};"
-                    ></view>
-                  </view>
-                </view>
-              </view>
-
-              <!-- 卡片内三联操作 -->
-              <view class="card-foot-btns">
-                <view
-                  class="foot-pill tap-scale"
-                  hover-class="tap-active"
-                  data-index="{{index}}"
-                  catchtap="onVerifyCandidateEta"
-                >
-                  <text>{{verifyingEta ? '校准中' : '耗时校准'}}</text>
-                </view>
-                <view
-                  class="foot-pill tap-scale"
-                  hover-class="tap-active"
-                  data-index="{{index}}"
-                  catchtap="onGeneratePoster"
-                >
-                  <image class="ic-xs" src="{{icons.poster}}" mode="aspectFit" />
-                  <text>海报</text>
-                </view>
-                <view
-                  class="foot-pill foot-pill-dark tap-scale"
-                  hover-class="tap-active"
-                  data-index="{{index}}"
-                  catchtap="onNavigateCandidate"
-                >
-                  <image class="ic-xs" src="{{icons.navigationWhite}}" mode="aspectFit" />
-                  <text>去这里</text>
-                </view>
-              </view>
-            </view>
-          </swiper-item>
-        </swiper>
-
-        <view class="dots-bar">
+    <!-- 正常投票与结果浮岛 -->
+    <view wx:elif="{{room && currentCandidate}}" class="floating-island island-pad">
+      <!-- 01 ~ 04 切换 + 右侧爱心赞成胶囊 -->
+      <view class="res-top-row">
+        <view class="num-tabs tabular">
           <view
             wx:for="{{candidateViews}}"
             wx:key="stationId"
-            class="dot-item {{selectedIndex === index ? 'dot-on' : ''}}"
+            class="num-pill {{selectedIndex === index ? 'num-pill-on' : ''}}"
             data-index="{{index}}"
-            bindtap="onTapDot"
-          ></view>
+            bindtap="onSelectCandidateIdx"
+          >{{item.idxLabel}}</view>
+        </view>
+
+        <view
+          class="vote-pill tap tabular {{currentCandidate.votedByMe ? 'vote-pill-on' : ''}}"
+          hover-class="tap-on"
+          bindtap="onToggleVoteCurrent"
+        >
+          <image
+            class="ic-xs"
+            src="{{currentCandidate.votedByMe ? icons.heartWhiteFilled : icons.heartOutline}}"
+            mode="aspectFit"
+          />
+          <text>{{currentCandidate.votedByMe ? '已赞成' : '赞成'}} · {{currentCandidate.voteCount}}</text>
         </view>
       </view>
-    </block>
-  </view>
 
-  <!-- 底部群邀请操作坞 -->
-  <view wx:if="{{room}}" class="bottom-cta-dock">
-    <button class="btn-ivory dock-side tap-scale" hover-class="tap-active" bindtap="onAddMyOrigin">
-      <image class="ic-sm" src="{{icons.plus}}" mode="aspectFit" />
-      <text>填位置</text>
-    </button>
-    <button class="btn-coral dock-main tap-scale" hover-class="tap-active" open-type="share">
-      <image class="ic-md" src="{{icons.shareWhite}}" mode="aspectFit" />
-      <text>发到微信群 · 邀好友投票</text>
-    </button>
-  </view>
-
-  <!-- 房间成员快捷编辑抽屉 -->
-  <view wx:if="{{editingMember}}" class="drawer-mask" bindtap="onCloseMemberDrawer">
-    <view class="drawer-panel" catchtap="noop">
-      <view class="drawer-head">
-        <view class="drawer-user">
-          <view class="drawer-avatar" style="background: {{editingMember.avatarColor}};">
-            {{editingMember.initial}}
+      <!-- 商圈名 + 地铁色点 + 海报/导航圆钮 -->
+      <view class="res-main-row">
+        <view class="res-title-col">
+          <text class="res-name">{{currentCandidate.name}}</text>
+          <view class="res-station-line">
+            <view class="line-dot" style="background: {{currentCandidate.primaryLineColor}};"></view>
+            <text class="res-station-txt">{{currentCandidate.stationName}}站（{{currentCandidate.lineSummary}}）</text>
           </view>
+        </view>
+
+        <view class="res-icon-actions">
+          <view class="circle-btn tap" hover-class="tap-on" bindtap="onGeneratePoster">
+            <image class="ic-sm" src="{{icons.poster}}" mode="aspectFit" />
+          </view>
+          <view class="circle-btn tap" hover-class="tap-on" bindtap="onNavigateCurrent">
+            <image class="ic-sm" src="{{icons.arrowUpRight}}" mode="aspectFit" />
+          </view>
+        </view>
+      </view>
+
+      <text class="res-summary">{{currentCandidate.humanSummary}}</text>
+
+      <!-- 紧凑单行全员耗时胶囊（点击展开路线 & 精准校准） -->
+      <view class="time-strip tap" hover-class="tap-on" bindtap="onToggleLegsExpand">
+        <view class="time-strip-head">
+          <view class="time-inline-list tabular">
+            <view
+              wx:for="{{currentCandidate.legViews}}"
+              wx:key="participantId"
+              class="time-inline-item"
+            >
+              <view class="tiny-dot" style="background: {{item.avatarColor}};"></view>
+              <text class="ti-place">{{item.shortOrigin}}</text>
+              <text class="ti-min">{{item.totalMinutes}}分</text>
+            </view>
+          </view>
+          <text class="expand-lbl">{{expandedLegs ? '收起' : '路线'}}</text>
+        </view>
+
+        <view wx:if="{{expandedLegs}}" class="time-detail-list tabular">
+          <view
+            wx:for="{{currentCandidate.legViews}}"
+            wx:key="participantId"
+            class="td-row"
+            data-id="{{item.participantId}}"
+            catchtap="onOpenPickerForEdit"
+          >
+            <text class="td-who">{{item.nickname}}（{{item.shortOrigin}}出发）</text>
+            <text class="td-route">{{item.routeText}} · {{item.totalMinutes}}分 ›</text>
+          </view>
+          <view class="verify-inline" catchtap="onVerifyCurrentEta">
+            <text>{{lastVerify ? '✓ 已完成耗时校准（缓存命中 ' + lastVerify.cacheHits + ' 条）' : (verifyingEta ? '校准中...' : '校准门到门耗时 ›')}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 底部双动作：+ 填我的位置 & 转发微信群（解除 184px 限制） -->
+      <view class="room-cta-row">
+        <view class="action-secondary tap" hover-class="tap-on" bindtap="onOpenPickerForNew">
+          + 填我的位置
+        </view>
+        <view class="share-wrap">
+          <button class="wx-btn-reset share-obsidian tap" hover-class="tap-on" open-type="share">
+            转发微信群 · 邀好友投票
+          </button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ==================== 已加入好友列表轻抽屉 ==================== -->
+  <view wx:if="{{showMembersSheet && room}}" class="sheet-mask" bindtap="onCloseMembersSheet">
+    <view class="half-sheet pref-sheet" catchtap="noop">
+      <view class="grab-bar"></view>
+      <view class="hs-head">
+        <text class="hs-title">已就位好友（{{memberViews.length}}人）</text>
+        <text class="hs-done" bindtap="onCloseMembersSheet">关闭</text>
+      </view>
+
+      <view class="slots-list">
+        <view
+          wx:for="{{memberViews}}"
+          wx:key="id"
+          class="slot-row tap"
+          hover-class="tap-on"
+          data-id="{{item.id}}"
+          bindtap="onOpenPickerForEdit"
+        >
+          <view class="slot-left">
+            <view class="slot-avatar" style="background: {{item.avatarColor}};">{{item.initial}}</view>
+            <text class="slot-station">{{item.originName}}</text>
+            <text class="slot-nick">{{item.nickname}}</text>
+          </view>
+          <view class="slot-right">
+            <text class="slot-mode">{{item.modeLabel}} · 修改</text>
+            <image class="ic-xs" src="{{icons.chevronRight}}" mode="aspectFit" />
+          </view>
+        </view>
+
+        <view class="slot-add tap" hover-class="tap-on" bindtap="onOpenPickerForNew">
+          + 添加新成员出发位置
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ==================== 页内 75% 半屏极速选站抽屉 ==================== -->
+  <view wx:if="{{showPickerSheet}}" class="sheet-mask" bindtap="onClosePickerSheet">
+    <view class="half-sheet picker-sheet" catchtap="noop">
+      <view class="grab-bar"></view>
+      <view class="hs-head">
+        <text class="hs-title">{{pickerEditId ? '修改出发位置' : '填我的出发位置'}}</text>
+        <view class="hs-close-wrap">
+          <text wx:if="{{pickerEditId}}" class="hs-del" bindtap="onRemoveInPicker">移出</text>
+          <text class="hs-done" bindtap="onClosePickerSheet">关闭</text>
+        </view>
+      </view>
+
+      <view class="picker-meta-row">
+        <view class="p-nick-pill">
+          <view class="p-dot" style="background: {{pickerColor}};"></view>
+          <input
+            class="p-nick-input"
+            value="{{pickerNickname}}"
+            maxlength="10"
+            placeholder="你的称呼"
+            bindinput="onPickerNickInput"
+          />
+        </view>
+
+        <view class="p-modes">
+          <view
+            class="pm-item {{pickerMode === 'transit' ? 'pm-on' : ''}}"
+            data-mode="transit"
+            bindtap="onPickerModeTap"
+          >地铁</view>
+          <view
+            class="pm-item {{pickerMode === 'taxi' ? 'pm-on' : ''}}"
+            data-mode="taxi"
+            bindtap="onPickerModeTap"
+          >打车</view>
+          <view
+            class="pm-item {{pickerMode === 'cycling' ? 'pm-on' : ''}}"
+            data-mode="cycling"
+            bindtap="onPickerModeTap"
+          >骑行</view>
+        </view>
+      </view>
+
+      <view class="p-search-row">
+        <view class="p-search-box">
+          <image class="ic-sm" src="{{icons.search}}" mode="aspectFit" />
+          <input
+            class="p-search-input"
+            value="{{pickerQuery}}"
+            placeholder="搜地铁站、商圈或拼音"
+            placeholder-class="ph"
+            bindinput="onPickerQueryInput"
+          />
+        </view>
+        <view class="p-map-btn tap" hover-class="tap-on" bindtap="onPickFromSystemMap">地图选</view>
+      </view>
+
+      <scroll-view wx:if="{{!pickerQuery}}" class="p-lines-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+        <view class="p-lines-row">
+          <view
+            class="pl-chip {{pickerFilter === 'hotspots' ? 'pl-chip-on' : ''}}"
+            data-filter="hotspots"
+            bindtap="onPickerFilterTap"
+          >热门商圈</view>
+          <view
+            wx:for="{{cityLines}}"
+            wx:key="id"
+            class="pl-chip {{pickerFilter === item.id ? 'pl-chip-on' : ''}}"
+            data-filter="{{item.id}}"
+            bindtap="onPickerFilterTap"
+          >{{item.name}}</view>
+        </view>
+      </scroll-view>
+
+      <scroll-view class="p-list-scroll" scroll-y="{{true}}">
+        <view
+          wx:for="{{pickerStations}}"
+          wx:key="id"
+          class="p-st-row tap"
+          hover-class="tap-on"
+          data-id="{{item.id}}"
+          bindtap="onPickStationRow"
+        >
           <view>
-            <text class="drawer-nick">{{editingMember.nickname}}</text>
-            <text class="drawer-station">出发地：{{editingMember.originName}}</text>
+            <text class="p-st-name">{{item.name}}站</text>
+            <text class="p-st-sub">{{item.subtitle}}</text>
+          </view>
+          <text class="p-st-lines">{{item.linesText}}</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- ==================== 房间策略抽屉 ==================== -->
+  <view wx:if="{{showPrefSheet && room}}" class="sheet-mask" bindtap="onClosePrefSheet">
+    <view class="half-sheet pref-sheet" catchtap="noop">
+      <view class="grab-bar"></view>
+      <view class="hs-head">
+        <text class="hs-title">房间推荐偏好</text>
+        <text class="hs-done" bindtap="onClosePrefSheet">关闭</text>
+      </view>
+
+      <view class="pref-options">
+        <view
+          class="pref-opt {{room.strategy === 'fair' ? 'pref-opt-on' : ''}}"
+          data-strategy="fair"
+          bindtap="onChooseStrategy"
+        >
+          <text class="po-title">最公平（默认）</text>
+          <text class="po-desc">兼顾总时长与每个人的耗时差</text>
+        </view>
+        <view
+          class="pref-opt {{room.strategy === 'min_total' ? 'pref-opt-on' : ''}}"
+          data-strategy="min_total"
+          bindtap="onChooseStrategy"
+        >
+          <text class="po-title">总耗时最短</text>
+          <text class="po-desc">全员路上时间总和最小</text>
+        </view>
+
+        <view wx:if="{{memberViews.length > 0}}" class="care-group">
+          <text class="care-lbl">偏心照顾某位群友</text>
+          <view class="care-chips">
+            <view
+              wx:for="{{memberViews}}"
+              wx:key="id"
+              class="care-pill {{room.strategy === 'care_someone' && room.careParticipantId === item.id ? 'care-pill-on' : ''}}"
+              data-strategy="care_someone"
+              data-care-id="{{item.id}}"
+              bindtap="onChooseStrategy"
+            >照顾 {{item.nickname}}</view>
           </view>
         </view>
-        <view class="drawer-close-btn" bindtap="onCloseMemberDrawer">
-          <image class="ic-sm" src="{{icons.close}}" mode="aspectFit" />
-        </view>
-      </view>
 
-      <text class="drawer-sec-lbl">切换出行方式（实时同步全房间）</text>
-      <view class="drawer-modes">
-        <view
-          class="d-mode {{editingMember.travelMode === 'transit' ? 'd-mode-on' : ''}}"
-          data-mode="transit"
-          bindtap="onQuickChangeMemberMode"
-        >
-          <image
-            class="ic-md"
-            src="{{editingMember.travelMode === 'transit' ? icons.subwayWhite : icons.subway}}"
-            mode="aspectFit"
-          />
-          <text>地铁优先</text>
-        </view>
-        <view
-          class="d-mode {{editingMember.travelMode === 'taxi' ? 'd-mode-on' : ''}}"
-          data-mode="taxi"
-          bindtap="onQuickChangeMemberMode"
-        >
-          <image
-            class="ic-md"
-            src="{{editingMember.travelMode === 'taxi' ? icons.carWhite : icons.car}}"
-            mode="aspectFit"
-          />
-          <text>打车/自驾</text>
-        </view>
-        <view
-          class="d-mode {{editingMember.travelMode === 'cycling' ? 'd-mode-on' : ''}}"
-          data-mode="cycling"
-          bindtap="onQuickChangeMemberMode"
-        >
-          <image
-            class="ic-md"
-            src="{{editingMember.travelMode === 'cycling' ? icons.bikeWhite : icons.bike}}"
-            mode="aspectFit"
-          />
-          <text>骑行</text>
-        </view>
-      </view>
-
-      <view class="drawer-actions">
-        <view class="d-btn d-btn-ivory tap-scale" hover-class="tap-active" bindtap="onEditMemberOrigin">
-          <image class="ic-sm" src="{{icons.pinDark}}" mode="aspectFit" />
-          <text>更换出发地 / 改昵称</text>
-        </view>
-        <view
-          class="d-btn {{room && room.strategy === 'care_someone' && room.careParticipantId === editingMember.id ? 'd-btn-cared' : 'd-btn-ivory'}} tap-scale"
-          hover-class="tap-active"
-          bindtap="onCareEditingMember"
-        >
-          <image
-            class="ic-sm"
-            src="{{room && room.strategy === 'care_someone' && room.careParticipantId === editingMember.id ? icons.heartCoralFilled : icons.heartOutline}}"
-            mode="aspectFit"
-          />
-          <text>{{room && room.strategy === 'care_someone' && room.careParticipantId === editingMember.id ? '已开启偏心照顾（点击取消）' : '偏心照顾 TA'}}</text>
-        </view>
-        <view class="d-btn d-btn-danger tap-scale" hover-class="tap-active" bindtap="onRemoveEditingMember">
-          <image class="ic-sm" src="{{icons.trash}}" mode="aspectFit" />
-          <text>移出房间</text>
+        <view class="scope-row">
+          <text class="care-lbl">候选范围</text>
+          <view class="p-modes">
+            <view
+              class="pm-item {{room.scope === 'hotspots' ? 'pm-on' : ''}}"
+              data-scope="hotspots"
+              bindtap="onChooseScope"
+            >热门商圈</view>
+            <view
+              class="pm-item {{room.scope === 'all_stations' ? 'pm-on' : ''}}"
+              data-scope="all_stations"
+              bindtap="onChooseScope"
+            >全城地铁站</view>
+          </view>
         </view>
       </view>
     </view>
