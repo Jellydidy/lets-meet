@@ -4,43 +4,126 @@ import type {
   FairnessStrategy,
   MeetingCandidateResult,
   ParticipantInput,
+  ParticipantLegResult,
 } from '@lets-meet/shared';
 import { calculateFairMeetingPoints, getCityDataset } from '../../lib/engine';
 import { createRoom } from '../../services/api';
 import {
   AVATAR_PALETTE,
   buildMapVisuals,
+  fitMapToPoints,
   type MapMarkerItem,
   type MapPolylineItem,
 } from '../../utils/map';
+import { getNavMetrics } from '../../utils/nav';
 import { exportPosterAndPreview } from '../../utils/poster';
 import { getRecentRooms, type RecentRoomItem } from '../../utils/storage';
 
+interface LegViewItem extends ParticipantLegResult {
+  avatarColor: string;
+  barPercent: number;
+  modeText: string;
+  pathSummary: string;
+}
+
+interface CandidateDisplayItem extends MeetingCandidateResult {
+  gradeText: string;
+  legViews: LegViewItem[];
+}
+
+interface ParticipantViewItem extends ParticipantInput {
+  initial: string;
+  shortOrigin: string;
+}
+
 interface IndexPageData {
+  capsuleTop: number;
+  capsuleHeight: number;
+  navBottom: number;
   cityId: CityId;
   strategy: FairnessStrategy;
   scope: CandidateScope;
   careParticipantId: string;
-  participants: ParticipantInput[];
-  candidates: MeetingCandidateResult[];
+  participants: ParticipantViewItem[];
+  candidates: CandidateDisplayItem[];
   selectedIndex: number;
-  computeTimeMs: number;
+  selectedCandidate: CandidateDisplayItem | null;
   mapLat: number;
   mapLng: number;
   markers: MapMarkerItem[];
   polyline: MapPolylineItem[];
   includePoints: Array<{ latitude: number; longitude: number }>;
   creatingRoom: boolean;
+  showJoinModal: boolean;
   roomCodeInput: string;
   recentRooms: RecentRoomItem[];
 }
+
+const GRADE_LABEL: Record<string, string> = {
+  S: '极公平 S',
+  A: '很公平 A',
+  B: '较公平 B',
+  C: '有差距 C',
+};
 
 function lightHaptic() {
   wx.vibrateShort({ type: 'light' });
 }
 
+function toParticipantViews(list: ParticipantInput[]): ParticipantViewItem[] {
+  return list.map((p, idx) => ({
+    ...p,
+    avatarColor: p.avatarColor || AVATAR_PALETTE[idx % AVATAR_PALETTE.length],
+    initial: (p.nickname || '友').slice(0, 1),
+    shortOrigin: p.originName.replace(/站$/, ''),
+  }));
+}
+
+function toCandidateDisplay(
+  candidates: MeetingCandidateResult[],
+  participants: ParticipantViewItem[],
+): CandidateDisplayItem[] {
+  const colorById = new Map(participants.map((p) => [p.id, p.avatarColor || '#3B82F6']));
+
+  return candidates.map((c) => {
+    const maxMin = Math.max(20, c.maxMinutes);
+    const legViews: LegViewItem[] = c.legs.map((leg, idx) => {
+      const modeText =
+        leg.travelMode === 'transit'
+          ? leg.transfers === 0
+            ? '地铁直达'
+            : `换乘${leg.transfers}次`
+          : leg.travelMode === 'taxi'
+            ? '打车'
+            : '骑行';
+
+      const pathSummary =
+        leg.pathStationNames && leg.pathStationNames.length > 1
+          ? `${leg.pathStationNames[0]} → ${leg.pathStationNames[leg.pathStationNames.length - 1]} · ${leg.pathStationNames.length - 1}站`
+          : '';
+
+      return {
+        ...leg,
+        avatarColor: colorById.get(leg.participantId) || AVATAR_PALETTE[idx % AVATAR_PALETTE.length],
+        barPercent: Math.max(18, Math.min(100, Math.round((leg.totalMinutes / maxMin) * 100))),
+        modeText,
+        pathSummary,
+      };
+    });
+
+    return {
+      ...c,
+      gradeText: GRADE_LABEL[c.fairnessGrade] || `公平 ${c.fairnessGrade}`,
+      legViews,
+    };
+  });
+}
+
 Page<IndexPageData, WechatMiniprogram.IAnyObject>({
   data: {
+    capsuleTop: 48,
+    capsuleHeight: 32,
+    navBottom: 90,
     cityId: 'beijing',
     strategy: 'fair',
     scope: 'hotspots',
@@ -48,18 +131,25 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
     participants: [],
     candidates: [],
     selectedIndex: 0,
-    computeTimeMs: 0,
+    selectedCandidate: null,
     mapLat: 39.9289,
     mapLng: 116.416,
     markers: [],
     polyline: [],
     includePoints: [],
     creatingRoom: false,
+    showJoinModal: false,
     roomCodeInput: '',
     recentRooms: [],
   },
 
   onLoad() {
+    const nav = getNavMetrics();
+    this.setData({
+      capsuleTop: nav.capsuleTop,
+      capsuleHeight: nav.capsuleHeight,
+      navBottom: nav.navBottom,
+    });
     this.loadCityDemo('beijing');
   },
 
@@ -69,7 +159,7 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
 
   loadCityDemo(cityId: CityId) {
     const dataset = getCityDataset(cityId);
-    const participants = dataset.defaultParticipants.map((p) => ({ ...p }));
+    const participants = toParticipantViews(dataset.defaultParticipants.map((p) => ({ ...p })));
     this.setData(
       {
         cityId,
@@ -84,9 +174,15 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
   },
 
   recalculate() {
-    const { cityId, participants, strategy, scope, careParticipantId } = this.data;
+    const { cityId, participants, strategy, scope, careParticipantId, navBottom } = this.data;
     if (participants.length === 0) {
-      this.setData({ candidates: [], markers: [], polyline: [], includePoints: [] });
+      this.setData({
+        candidates: [],
+        selectedCandidate: null,
+        markers: [],
+        polyline: [],
+        includePoints: [],
+      });
       return;
     }
 
@@ -101,18 +197,29 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
       topK: 5,
     });
 
-    const selectedIndex = Math.min(this.data.selectedIndex, Math.max(0, res.candidates.length - 1));
-    const selected = res.candidates[selectedIndex] ?? null;
+    const displayList = toCandidateDisplay(res.candidates, participants);
+    const selectedIndex = Math.min(this.data.selectedIndex, Math.max(0, displayList.length - 1));
+    const selected = displayList[selectedIndex] ?? null;
     const visuals = buildMapVisuals(participants, selected);
 
-    this.setData({
-      candidates: res.candidates,
-      selectedIndex,
-      computeTimeMs: res.computeTimeMs,
-      markers: visuals.markers,
-      polyline: visuals.polyline,
-      includePoints: visuals.includePoints,
-    });
+    this.setData(
+      {
+        candidates: displayList,
+        selectedIndex,
+        selectedCandidate: selected,
+        markers: visuals.markers,
+        polyline: visuals.polyline,
+        includePoints: visuals.includePoints,
+      },
+      () => {
+        setTimeout(() => fitMapToPoints('mainMap', visuals.includePoints, navBottom + 36), 120);
+      },
+    );
+  },
+
+  onRefitMap() {
+    lightHaptic();
+    fitMapToPoints('mainMap', this.data.includePoints, this.data.navBottom + 36);
   },
 
   onSwitchCity(e: WechatMiniprogram.BaseEvent) {
@@ -136,12 +243,11 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
     );
   },
 
-  onToggleScope(e: WechatMiniprogram.BaseEvent) {
-    const scope = e.currentTarget.dataset.scope as CandidateScope;
-    if (scope && scope !== this.data.scope) {
-      lightHaptic();
-      this.setData({ scope, selectedIndex: 0 }, () => this.recalculate());
-    }
+  onToggleScope() {
+    lightHaptic();
+    const nextScope: CandidateScope =
+      this.data.scope === 'hotspots' ? 'all_stations' : 'hotspots';
+    this.setData({ scope: nextScope, selectedIndex: 0 }, () => this.recalculate());
   },
 
   onTapParticipant(e: WechatMiniprogram.BaseEvent) {
@@ -156,7 +262,7 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
     }
 
     wx.showActionSheet({
-      itemList: ['修改出发地 / 出行方式', '设为「重点照顾」对象', '移除该出发地'],
+      itemList: ['修改出发地 / 出行方式', '偏心照顾 TA（缩短 TA 的路程）', '移除该成员'],
       success: (res) => {
         if (res.tapIndex === 0) {
           this.openPickerForEdit(target);
@@ -183,13 +289,15 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
       `&editId=${encodeURIComponent(target.id)}` +
       `&nickname=${encodeURIComponent(target.nickname)}` +
       `&mode=${target.travelMode}` +
-      `&color=${encodeURIComponent(target.avatarColor || '#10B981')}`;
+      `&color=${encodeURIComponent(target.avatarColor || '#FF6B4A')}`;
 
     wx.navigateTo({
       url,
       events: {
         onPicked: (updated: ParticipantInput) => {
-          const next = this.data.participants.map((p) => (p.id === updated.id ? updated : p));
+          const next = toParticipantViews(
+            this.data.participants.map((p) => (p.id === updated.id ? updated : p)),
+          );
           this.setData({ participants: next, selectedIndex: 0 }, () => this.recalculate());
         },
       },
@@ -203,7 +311,7 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
       url: `/pages/picker/picker?cityId=${cityId}&color=${encodeURIComponent(nextColor)}`,
       events: {
         onPicked: (participant: ParticipantInput) => {
-          const next = [...this.data.participants, participant];
+          const next = toParticipantViews([...this.data.participants, participant]);
           this.setData({ participants: next, selectedIndex: 0 }, () => this.recalculate());
         },
       },
@@ -211,27 +319,31 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
   },
 
   onResetDemo() {
+    lightHaptic();
     this.loadCityDemo(this.data.cityId);
-    wx.showToast({ title: '已恢复示例场景', icon: 'none' });
+    wx.showToast({ title: '已恢复示例', icon: 'none' });
   },
 
   onSelectCandidate(e: WechatMiniprogram.BaseEvent) {
     const idx = Number(e.currentTarget.dataset.index);
-    if (Number.isNaN(idx) || !this.data.candidates[idx]) return;
-    lightHaptic();
     const selected = this.data.candidates[idx];
+    if (Number.isNaN(idx) || !selected) return;
+    lightHaptic();
     const visuals = buildMapVisuals(this.data.participants, selected);
-    this.setData({
-      selectedIndex: idx,
-      markers: visuals.markers,
-      polyline: visuals.polyline,
-      includePoints: visuals.includePoints,
-    });
+    this.setData(
+      {
+        selectedIndex: idx,
+        selectedCandidate: selected,
+        markers: visuals.markers,
+        polyline: visuals.polyline,
+        includePoints: visuals.includePoints,
+      },
+      () => fitMapToPoints('mainMap', visuals.includePoints, this.data.navBottom + 36),
+    );
   },
 
-  onNavigateToCandidate(e: WechatMiniprogram.BaseEvent) {
-    const idx = Number(e.currentTarget.dataset.index);
-    const candidate = this.data.candidates[idx];
+  onNavigateSelected() {
+    const candidate = this.data.selectedCandidate;
     if (!candidate) return;
     wx.openLocation({
       latitude: candidate.lat,
@@ -243,8 +355,9 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
   },
 
   async onGeneratePoster() {
-    const candidate = this.data.candidates[this.data.selectedIndex];
+    const candidate = this.data.selectedCandidate;
     if (!candidate) return;
+    lightHaptic();
     try {
       await exportPosterAndPreview(this, '#posterCanvas', {
         cityId: this.data.cityId,
@@ -257,6 +370,19 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
     }
   },
 
+  onOpenJoinModal() {
+    lightHaptic();
+    this.setData({ showJoinModal: true, recentRooms: getRecentRooms() });
+  },
+
+  onCloseJoinModal() {
+    this.setData({ showJoinModal: false });
+  },
+
+  noop() {
+    // prevent modal inner tap from closing mask
+  },
+
   onRoomCodeInput(e: WechatMiniprogram.Input) {
     this.setData({ roomCodeInput: e.detail.value.toUpperCase() });
   },
@@ -267,24 +393,26 @@ Page<IndexPageData, WechatMiniprogram.IAnyObject>({
       wx.showToast({ title: '请输入 6 位房间码', icon: 'none' });
       return;
     }
-    this.setData({ roomCodeInput: '' });
+    this.setData({ roomCodeInput: '', showJoinModal: false });
     wx.navigateTo({ url: `/pages/room/room?code=${encodeURIComponent(code)}` });
   },
 
   onOpenRecentRoom(e: WechatMiniprogram.BaseEvent) {
     const code = e.currentTarget.dataset.code as string;
     if (code) {
+      this.setData({ showJoinModal: false });
       wx.navigateTo({ url: `/pages/room/room?code=${encodeURIComponent(code)}` });
     }
   },
 
   async onCreateGroupRoom() {
     if (this.data.creatingRoom) return;
+    lightHaptic();
     this.setData({ creatingRoom: true });
     try {
       const cityName = this.data.cityId === 'beijing' ? '北京' : '上海';
       const room = await createRoom({
-        title: `${cityName} ${this.data.participants.length} 人约局`,
+        title: `${cityName} ${this.data.participants.length} 人碰头局`,
         cityId: this.data.cityId,
         strategy: this.data.strategy,
         careParticipantId:

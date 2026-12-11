@@ -6,10 +6,10 @@
     "pages/about/about"
   ],
   "window": {
-    "navigationBarTitleText": "Lets Meet · 公平中间点",
-    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarTitleText": "好久不见 · 聚会碰头",
+    "navigationBarBackgroundColor": "#F7F6F2",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#F8FAFC",
+    "backgroundColor": "#F7F6F2",
     "backgroundTextStyle": "dark"
   },
   "requiredPrivateInfos": [

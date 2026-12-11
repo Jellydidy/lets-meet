@@ -1,12 +1,12 @@
 import type { MeetingCandidateResult, ParticipantInput } from '@lets-meet/shared';
 
 export const AVATAR_PALETTE = [
+  '#FF6B4A',
+  '#3B82F6',
   '#10B981',
-  '#4F46E5',
+  '#8B5CF6',
   '#F59E0B',
   '#EC4899',
-  '#0EA5E9',
-  '#8B5CF6',
 ];
 
 export interface MapMarkerCallout {
@@ -17,6 +17,8 @@ export interface MapMarkerCallout {
   bgColor: string;
   padding: number;
   display: 'BYCLICK' | 'ALWAYS';
+  borderWidth?: number;
+  borderColor?: string;
 }
 
 export interface MapMarkerItem {
@@ -26,6 +28,7 @@ export interface MapMarkerItem {
   iconPath: string;
   width: number;
   height: number;
+  anchor?: { x: number; y: number };
   callout?: MapMarkerCallout;
 }
 
@@ -52,8 +55,9 @@ export function buildMapVisuals(
 
   participants.forEach((p, idx) => {
     const leg = selectedCandidate?.legs.find((l) => l.participantId === p.id);
-    const labelText = leg ? `${p.nickname} · ${leg.totalMinutes}分` : p.nickname;
-    const bgColor = p.avatarColor || AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
+    const shortName = p.nickname.length > 5 ? `${p.nickname.slice(0, 5)}` : p.nickname;
+    const labelText = leg ? `${shortName} ${leg.totalMinutes}分` : shortName;
+    const lineColor = p.avatarColor || AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
 
     markers.push({
       id: idx + 1,
@@ -62,13 +66,16 @@ export function buildMapVisuals(
       iconPath: '/assets/pin-origin.png',
       width: 24,
       height: 24,
+      anchor: { x: 0.5, y: 0.5 },
       callout: {
         content: labelText,
-        color: '#FFFFFF',
-        fontSize: 12,
-        borderRadius: 12,
-        bgColor,
+        color: '#18181B',
+        fontSize: 11,
+        borderRadius: 14,
+        bgColor: '#FFFFFF',
         padding: 6,
+        borderWidth: 1,
+        borderColor: '#E4E4E7',
         display: 'ALWAYS',
       },
     });
@@ -81,7 +88,7 @@ export function buildMapVisuals(
           { latitude: p.point.lat, longitude: p.point.lng },
           { latitude: selectedCandidate.lat, longitude: selectedCandidate.lng },
         ],
-        color: bgColor,
+        color: lineColor,
         width: 3,
         dottedLine: true,
       });
@@ -89,19 +96,25 @@ export function buildMapVisuals(
   });
 
   if (selectedCandidate) {
+    const shortTarget =
+      selectedCandidate.name.length > 10
+        ? `${selectedCandidate.name.slice(0, 10)}…`
+        : selectedCandidate.name;
+
     markers.push({
       id: 999,
       latitude: selectedCandidate.lat,
       longitude: selectedCandidate.lng,
       iconPath: '/assets/pin-target.png',
-      width: 30,
-      height: 30,
+      width: 34,
+      height: 34,
+      anchor: { x: 0.5, y: 0.5 },
       callout: {
-        content: `推荐 · ${selectedCandidate.name}`,
+        content: `★ ${shortTarget}`,
         color: '#FFFFFF',
-        fontSize: 13,
-        borderRadius: 14,
-        bgColor: '#0F172A',
+        fontSize: 12,
+        borderRadius: 16,
+        bgColor: '#FF5A36',
         padding: 8,
         display: 'ALWAYS',
       },
@@ -113,4 +126,24 @@ export function buildMapVisuals(
   }
 
   return { markers, polyline, includePoints };
+}
+
+/**
+ * Fit all map points cleanly with generous top/side padding so markers & callouts are never clipped.
+ */
+export function fitMapToPoints(
+  mapId: string,
+  points: Array<{ latitude: number; longitude: number }>,
+  topPadding = 115,
+): void {
+  if (!points || points.length === 0) return;
+  try {
+    const ctx = wx.createMapContext(mapId);
+    ctx.includePoints({
+      points,
+      padding: [topPadding, 56, 72, 56],
+    });
+  } catch {
+    // ignore if map context is not ready yet
+  }
 }

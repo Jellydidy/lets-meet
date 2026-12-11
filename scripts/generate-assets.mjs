@@ -34,15 +34,15 @@ function encodePng(width, height, rgba) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   ihdr[10] = 0;
   ihdr[11] = 0;
   ihdr[12] = 0;
 
   const raw = Buffer.alloc((width * 4 + 1) * height);
   for (let y = 0; y < height; y++) {
-    raw[y * (width * 4 + 1)] = 0; // filter None
+    raw[y * (width * 4 + 1)] = 0;
     rgba.copy(raw, y * (width * 4 + 1) + 1, y * width * 4, (y + 1) * width * 4);
   }
   const compressed = zlib.deflateSync(raw, { level: 9 });
@@ -55,50 +55,51 @@ function encodePng(width, height, rgba) {
   ]);
 }
 
-function renderCirclePin(size, outerRgb, ringRgb, innerRgb) {
+function renderSoftDotPin(size, coreRgb, haloRgb) {
   const rgba = Buffer.alloc(size * size * 4);
   const cx = (size - 1) / 2;
   const cy = (size - 1) / 2;
-  const rOuter = size * 0.44;
-  const rRing = size * 0.36;
-  const rInner = size * 0.2;
+  const rHalo = size * 0.46;
+  const rWhite = size * 0.34;
+  const rCore = size * 0.22;
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const dist = Math.hypot(x - cx, y - cy);
       const offset = (y * size + x) * 4;
-      let rgb = null;
-      let alpha = 0;
 
-      if (dist <= rInner) {
-        rgb = innerRgb;
-        alpha = 255;
-      } else if (dist <= rRing) {
-        rgb = ringRgb;
-        alpha = 255;
-      } else if (dist <= rOuter) {
-        rgb = outerRgb;
-        const edge = rOuter - dist;
-        alpha = edge < 1.2 ? Math.max(0, Math.round((edge / 1.2) * 255)) : 255;
-      }
-
-      if (rgb && alpha > 0) {
-        rgba[offset] = rgb[0];
-        rgba[offset + 1] = rgb[1];
-        rgba[offset + 2] = rgb[2];
+      if (dist <= rCore) {
+        const edge = rCore - dist;
+        const t = edge < 1.2 ? Math.max(0, edge / 1.2) : 1;
+        rgba[offset] = Math.round(coreRgb[0] * t + 255 * (1 - t));
+        rgba[offset + 1] = Math.round(coreRgb[1] * t + 255 * (1 - t));
+        rgba[offset + 2] = Math.round(coreRgb[2] * t + 255 * (1 - t));
+        rgba[offset + 3] = 255;
+      } else if (dist <= rWhite) {
+        const edge = rWhite - dist;
+        const alpha = edge < 1.2 ? Math.max(0, Math.round((edge / 1.2) * 255)) : 255;
+        rgba[offset] = 255;
+        rgba[offset + 1] = 255;
+        rgba[offset + 2] = 255;
         rgba[offset + 3] = alpha;
+      } else if (dist <= rHalo) {
+        const fade = 1 - (dist - rWhite) / (rHalo - rWhite);
+        rgba[offset] = haloRgb[0];
+        rgba[offset + 1] = haloRgb[1];
+        rgba[offset + 2] = haloRgb[2];
+        rgba[offset + 3] = Math.round(fade * fade * 96);
       }
     }
   }
   return encodePng(size, size, rgba);
 }
 
-// Emerald/White origin pin (48x48)
-const originPng = renderCirclePin(48, [16, 185, 129], [255, 255, 255], [16, 185, 129]);
+// Clean cobalt-indigo dot with soft halo for origins (72x72)
+const originPng = renderSoftDotPin(72, [59, 130, 246], [59, 130, 246]);
 fs.writeFileSync(path.join(assetsDir, 'pin-origin.png'), originPng);
 
-// Dark Slate / Emerald core target pin (48x48)
-const targetPng = renderCirclePin(48, [15, 23, 42], [255, 255, 255], [16, 185, 129]);
+// Warm coral-orange target beacon with glow halo (84x84)
+const targetPng = renderSoftDotPin(84, [255, 90, 54], [255, 90, 54]);
 fs.writeFileSync(path.join(assetsDir, 'pin-target.png'), targetPng);
 
-console.log('[gen:assets] Generated pin-origin.png and pin-target.png in apps/miniprogram/miniprogram/assets/');
+console.log('[gen:assets] Generated refined C-end pin-origin.png and pin-target.png');

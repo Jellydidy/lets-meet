@@ -1,47 +1,49 @@
 .page {
+  min-height: 100vh;
+  background: #f7f6f2;
   padding: 24rpx 28rpx 64rpx;
 }
 
 .hero {
-  padding: 32rpx;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  padding: 36rpx 32rpx;
+  background: linear-gradient(135deg, #18181b 0%, #27272a 100%);
   color: #ffffff;
 }
 
 .hero-title {
   display: block;
   font-size: 36rpx;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .hero-sub {
   display: block;
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: #cbd5e1;
+  color: #d4d4d8;
 }
 
 .mode-tag {
   display: inline-block;
   margin-top: 20rpx;
-  padding: 6rpx 18rpx;
+  padding: 8rpx 20rpx;
   border-radius: 999rpx;
-  background: rgba(16, 185, 129, 0.2);
-  color: #6ee7b7;
+  background: rgba(255, 90, 54, 0.22);
+  color: #ff9c85;
   font-size: 22rpx;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .section-title {
-  margin: 28rpx 4rpx 16rpx;
-  font-size: 28rpx;
+  margin: 30rpx 4rpx 16rpx;
+  font-size: 26rpx;
   font-weight: 700;
-  color: #334155;
+  color: #52525b;
 }
 
 .metric-card {
   padding: 28rpx;
-  margin-bottom: 20rpx;
+  margin-bottom: 18rpx;
 }
 
 .card-head {
@@ -57,8 +59,8 @@
 }
 
 .bench-pill {
-  background: #ecfdf5;
-  color: #047857;
+  background: #fff1eb;
+  color: #ff4d2e;
   font-size: 22rpx;
   font-weight: 700;
   padding: 6rpx 16rpx;
@@ -72,22 +74,22 @@
 
 .cell {
   flex: 1;
-  background: #f8fafc;
-  border-radius: 16rpx;
-  padding: 16rpx 8rpx;
+  background: #faf9f6;
+  border-radius: 18rpx;
+  padding: 18rpx 8rpx;
   text-align: center;
 }
 
 .val {
   display: block;
   font-size: 32rpx;
-  font-weight: 700;
-  color: #0f172a;
+  font-weight: 800;
+  color: #18181b;
 }
 
 .lbl {
-  font-size: 22rpx;
-  color: #64748b;
+  font-size: 21rpx;
+  color: #71717a;
 }
 
 .arch-card {
@@ -104,14 +106,14 @@
 
 .arch-h {
   display: block;
-  font-size: 28rpx;
+  font-size: 27rpx;
   font-weight: 700;
-  color: #0f172a;
+  color: #18181b;
 }
 
 .arch-p {
   display: block;
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #475569;
+  color: #52525b;
 }

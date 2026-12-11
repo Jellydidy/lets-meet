@@ -1,197 +1,234 @@
 <view class="page">
-  <!-- 顶部城市切换与引擎入口 -->
-  <view class="top-bar">
-    <view class="city-tabs">
-      <view
-        class="city-tab {{cityId === 'beijing' ? 'city-tab-active' : ''}}"
-        data-city="beijing"
-        bindtap="onSwitchCity"
-      >北京</view>
-      <view
-        class="city-tab {{cityId === 'shanghai' ? 'city-tab-active' : ''}}"
-        data-city="shanghai"
-        bindtap="onSwitchCity"
-      >上海</view>
-    </view>
-    <view class="engine-pill" bindtap="onOpenAbout">
-      <text class="dot"></text>
-      <text>轨交图引擎 · {{computeTimeMs}}ms</text>
-    </view>
-  </view>
-
-  <!-- 交互式地图区 -->
-  <view class="map-wrap">
+  <!-- 顶部沉浸式全宽地图 -->
+  <view class="map-hero">
     <map
+      id="mainMap"
       class="map-view"
       latitude="{{mapLat}}"
       longitude="{{mapLng}}"
       markers="{{markers}}"
       polyline="{{polyline}}"
-      include-points="{{includePoints}}"
       show-location="{{false}}"
     />
+
+    <!-- 悬浮城市切换胶囊（精准对齐微信胶囊高度） -->
+    <view
+      class="floating-nav"
+      style="top: {{capsuleTop}}px; height: {{capsuleHeight}}px;"
+    >
+      <view class="city-pill" style="height: {{capsuleHeight}}px;">
+        <view
+          class="city-opt {{cityId === 'beijing' ? 'city-opt-active' : ''}}"
+          data-city="beijing"
+          bindtap="onSwitchCity"
+        >北京</view>
+        <view
+          class="city-opt {{cityId === 'shanghai' ? 'city-opt-active' : ''}}"
+          data-city="shanghai"
+          bindtap="onSwitchCity"
+        >上海</view>
+      </view>
+    </view>
+
+    <!-- 地图右下角极简工具钮（复位视野 / 算法彩蛋） -->
+    <view class="map-tools">
+      <view class="map-tool-btn" bindtap="onRefitMap">全景</view>
+      <view class="map-tool-btn" bindtap="onOpenAbout">关于</view>
+    </view>
   </view>
 
-  <!-- 主控制卡片 -->
+  <!-- 圆角上浮内容卡片区 -->
   <view class="sheet">
-    <!-- 策略 & 候选范围 -->
-    <view class="card control-card">
-      <view class="section-row">
-        <text class="section-label">公平策略</text>
-        <view class="scope-switch">
+    <view class="grabber"></view>
+
+    <!-- 1. 紧凑横向成员出发地条 -->
+    <view class="people-header">
+      <text class="people-title">谁来碰头（{{participants.length}}人）</text>
+      <text class="people-reset" bindtap="onResetDemo">重置示例</text>
+    </view>
+
+    <scroll-view class="people-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="people-row">
+        <view
+          wx:for="{{participants}}"
+          wx:key="id"
+          class="person-pill {{strategy === 'care_someone' && careParticipantId === item.id ? 'person-pill-cared' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onTapParticipant"
+        >
+          <view class="person-avatar" style="background: {{item.avatarColor}}">{{item.initial}}</view>
+          <view class="person-info">
+            <text class="person-origin">{{item.shortOrigin}}</text>
+            <text class="person-nick">{{item.nickname}}</text>
+          </view>
           <text
-            class="scope-item {{scope === 'hotspots' ? 'scope-active' : ''}}"
-            data-scope="hotspots"
-            bindtap="onToggleScope"
-          >热门商圈</text>
-          <text
-            class="scope-item {{scope === 'all_stations' ? 'scope-active' : ''}}"
-            data-scope="all_stations"
-            bindtap="onToggleScope"
-          >全部地铁站</text>
+            wx:if="{{strategy === 'care_someone' && careParticipantId === item.id}}"
+            class="care-badge"
+          >照顾</text>
+        </view>
+
+        <view class="person-add" bindtap="onAddParticipant">
+          <text class="add-plus">+</text>
+          <text class="add-text">加人</text>
         </view>
       </view>
+    </scroll-view>
 
-      <view class="strategy-group">
+    <!-- 2. 轻巧一行策略条 -->
+    <view class="filter-bar">
+      <view class="seg-control">
         <view
-          class="strategy-pill {{strategy === 'fair' ? 'strategy-active' : ''}}"
+          class="seg-item {{strategy === 'fair' ? 'seg-active' : ''}}"
           data-strategy="fair"
           bindtap="onSelectStrategy"
         >最公平</view>
         <view
-          class="strategy-pill {{strategy === 'min_total' ? 'strategy-active' : ''}}"
+          class="seg-item {{strategy === 'min_total' ? 'seg-active' : ''}}"
           data-strategy="min_total"
           bindtap="onSelectStrategy"
-        >总耗时最短</view>
+        >总耗时短</view>
         <view
-          class="strategy-pill {{strategy === 'care_someone' ? 'strategy-active' : ''}}"
+          class="seg-item {{strategy === 'care_someone' ? 'seg-active' : ''}}"
           data-strategy="care_someone"
           bindtap="onSelectStrategy"
         >照顾某人</view>
       </view>
-
-      <!-- 出发成员列表 -->
-      <view class="section-row mt-24">
-        <text class="section-label">出发地（{{participants.length}} 人 · 点击可编辑）</text>
-        <text class="reset-link" bindtap="onResetDemo">恢复示例</text>
-      </view>
-      <view class="chips">
-        <view
-          wx:for="{{participants}}"
-          wx:key="id"
-          class="chip {{strategy === 'care_someone' && careParticipantId === item.id ? 'chip-cared' : ''}}"
-          data-id="{{item.id}}"
-          bindtap="onTapParticipant"
-        >
-          <view class="chip-dot" style="background: {{item.avatarColor || '#10B981'}}"></view>
-          <text class="chip-name">{{item.nickname}}</text>
-          <text class="chip-origin">{{item.originName}}</text>
-          <text wx:if="{{strategy === 'care_someone' && careParticipantId === item.id}}" class="care-tag">照顾</text>
-        </view>
-        <view class="chip chip-add" bindtap="onAddParticipant">+ 添加出发地</view>
+      <view class="scope-chip" bindtap="onToggleScope">
+        {{scope === 'hotspots' ? '精选商圈' : '全部站点'}}
       </view>
     </view>
 
-    <!-- 房间码直达 & 最近约局 -->
-    <view class="card join-card">
-      <view class="join-row">
+    <!-- 3. 首屏主角：当前选中推荐商圈冠军卡片 -->
+    <view wx:if="{{selectedCandidate}}" class="card hero-card">
+      <view class="hero-top">
+        <view class="hero-badges">
+          <text class="rank-pill">TOP {{selectedIndex + 1}} 推荐</text>
+          <text class="grade-tag grade-{{selectedCandidate.fairnessGrade}}">{{selectedCandidate.gradeText}}</text>
+        </view>
+        <text class="station-meta">{{selectedCandidate.stationName}}站 · {{selectedCandidate.lines.join('/')}}号线</text>
+      </view>
+
+      <text class="hero-name">{{selectedCandidate.name}}</text>
+      <text class="hero-reason">{{selectedCandidate.reason}}</text>
+
+      <!-- 3 个干净的核心指标 -->
+      <view class="kpi-strip">
+        <view class="kpi">
+          <text class="kpi-num">{{selectedCandidate.avgMinutes}}<text class="kpi-unit">分</text></text>
+          <text class="kpi-lbl">人均路上</text>
+        </view>
+        <view class="kpi-divider"></view>
+        <view class="kpi">
+          <text class="kpi-num kpi-accent">{{selectedCandidate.spreadMinutes}}<text class="kpi-unit">分</text></text>
+          <text class="kpi-lbl">最大耗时差</text>
+        </view>
+        <view class="kpi-divider"></view>
+        <view class="kpi">
+          <text class="kpi-num">{{selectedCandidate.maxMinutes}}<text class="kpi-unit">分</text></text>
+          <text class="kpi-lbl">最久到达</text>
+        </view>
+      </view>
+
+      <!-- 可视化全员耗时对比进度条 -->
+      <view class="bars-wrap">
+        <view wx:for="{{selectedCandidate.legViews}}" wx:key="participantId" class="bar-row">
+          <view class="bar-head">
+            <view class="bar-who">
+              <view class="bar-dot" style="background: {{item.avatarColor}}"></view>
+              <text class="bar-name">{{item.nickname}}</text>
+              <text class="bar-from">{{item.originName}}</text>
+            </view>
+            <view class="bar-right">
+              <text class="bar-min">{{item.totalMinutes}}分</text>
+              <text class="bar-mode">{{item.modeText}}</text>
+            </view>
+          </view>
+          <view class="bar-track">
+            <view
+              class="bar-fill"
+              style="width: {{item.barPercent}}%; background: {{item.avatarColor}};"
+            ></view>
+          </view>
+          <text wx:if="{{item.pathSummary}}" class="bar-path">{{item.pathSummary}}</text>
+        </view>
+      </view>
+
+      <!-- 商圈氛围标签 -->
+      <view class="tags-row">
+        <text wx:for="{{selectedCandidate.hotspotTags}}" wx:for-item="tag" wx:key="*this" class="mood-tag">{{tag}}</text>
+      </view>
+
+      <!-- 卡片内轻操作 -->
+      <view class="hero-actions">
+        <button class="btn-soft hero-btn" bindtap="onGeneratePoster">生成分享海报</button>
+        <button class="btn-secondary hero-btn" bindtap="onNavigateSelected">导航去这里</button>
+      </view>
+    </view>
+
+    <!-- 4. 其他备选商圈快速切换流 -->
+    <view wx:if="{{candidates.length > 1}}" class="alt-section">
+      <text class="alt-title">其他顺路备选</text>
+      <scroll-view class="alt-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+        <view class="alt-row">
+          <view
+            wx:for="{{candidates}}"
+            wx:key="stationId"
+            class="alt-card {{selectedIndex === index ? 'alt-card-active' : ''}}"
+            data-index="{{index}}"
+            bindtap="onSelectCandidate"
+          >
+            <view class="alt-top">
+              <text class="alt-rank">#{{index + 1}}</text>
+              <text class="alt-grade grade-{{item.fairnessGrade}}">{{item.fairnessGrade}}</text>
+            </view>
+            <text class="alt-name">{{item.name}}</text>
+            <text class="alt-sub">人均 {{item.avgMinutes}}分 · 差 {{item.spreadMinutes}}分</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 底部常驻悬浮操作栏 -->
+  <view class="bottom-dock">
+    <button class="btn-soft dock-join" bindtap="onOpenJoinModal">输码进局</button>
+    <button class="btn-primary dock-create" loading="{{creatingRoom}}" bindtap="onCreateGroupRoom">
+      发起微信群约局
+    </button>
+  </view>
+
+  <!-- 输码进局 / 最近约局 轻弹窗 -->
+  <view wx:if="{{showJoinModal}}" class="modal-mask" bindtap="onCloseJoinModal">
+    <view class="modal-sheet" catchtap="noop">
+      <view class="modal-head">
+        <text class="modal-title">加入微信群约局</text>
+        <text class="modal-close" bindtap="onCloseJoinModal">关闭</text>
+      </view>
+      <view class="modal-input-row">
         <input
-          class="join-input"
+          class="modal-input"
           value="{{roomCodeInput}}"
           maxlength="8"
-          placeholder="输入群友发来的房间码（如 BJ8K2M）"
+          placeholder="输入 6 位房间码（如 BJ8K2M）"
+          placeholder-class="input-ph"
           bindinput="onRoomCodeInput"
         />
-        <button class="btn-ghost join-btn" size="mini" bindtap="onJoinRoomByCode">进房间</button>
+        <button class="btn-primary modal-go" bindtap="onJoinRoomByCode">进入</button>
       </view>
-      <view wx:if="{{recentRooms.length > 0}}" class="recent-wrap">
-        <text class="recent-label">最近约局：</text>
-        <view class="recent-chips">
-          <text
-            wx:for="{{recentRooms}}"
-            wx:key="code"
-            class="recent-chip"
-            data-code="{{item.code}}"
-            bindtap="onOpenRecentRoom"
-          >{{item.code}} · {{item.title}}</text>
+      <view wx:if="{{recentRooms.length > 0}}" class="recent-box">
+        <text class="recent-title">最近去过的局</text>
+        <view
+          wx:for="{{recentRooms}}"
+          wx:key="code"
+          class="recent-row"
+          data-code="{{item.code}}"
+          bindtap="onOpenRecentRoom"
+        >
+          <text class="recent-code">{{item.code}}</text>
+          <text class="recent-name">{{item.title}}</text>
+          <text class="recent-arrow">›</text>
         </view>
       </view>
-    </view>
-
-    <!-- 推荐商圈结果列表 -->
-    <view class="result-header">
-      <text class="result-title">推荐碰头地点 Top {{candidates.length}}</text>
-      <text class="poster-link" bindtap="onGeneratePoster">生成聚会海报</text>
-    </view>
-
-    <view
-      wx:for="{{candidates}}"
-      wx:key="stationId"
-      class="card candidate-card {{selectedIndex === index ? 'candidate-selected' : ''}}"
-      data-index="{{index}}"
-      bindtap="onSelectCandidate"
-    >
-      <view class="cand-top">
-        <view class="cand-title-wrap">
-          <text class="rank-badge">TOP {{index + 1}}</text>
-          <text class="cand-name">{{item.name}}</text>
-        </view>
-        <text class="grade-pill grade-{{item.fairnessGrade}}">公平 {{item.fairnessGrade}}</text>
-      </view>
-
-      <text class="cand-reason">{{item.reason}}</text>
-
-      <view class="metrics-row">
-        <view class="metric">
-          <text class="metric-val">{{item.avgMinutes}}分</text>
-          <text class="metric-label">人均耗时</text>
-        </view>
-        <view class="metric">
-          <text class="metric-val">{{item.spreadMinutes}}分</text>
-          <text class="metric-label">最大耗时差</text>
-        </view>
-        <view class="metric">
-          <text class="metric-val">{{item.maxMinutes}}分</text>
-          <text class="metric-label">最久到达</text>
-        </view>
-      </view>
-
-      <view class="tags-row">
-        <text wx:for="{{item.hotspotTags}}" wx:for-item="tag" wx:key="*this" class="tag">{{tag}}</text>
-      </view>
-
-      <!-- 每人耗时明细（选中卡片附带途经站摘要） -->
-      <view class="legs-list">
-        <view wx:for="{{item.legs}}" wx:for-item="leg" wx:key="participantId" class="leg-block">
-          <view class="leg-item">
-            <text class="leg-user">{{leg.nickname}}（{{leg.originName}}）</text>
-            <text class="leg-time">
-              {{leg.totalMinutes}} 分钟{{leg.travelMode === 'transit' ? (leg.transfers === 0 ? ' · 直达' : ' · 换乘' + leg.transfers + '次') : (leg.travelMode === 'taxi' ? ' · 打车' : ' · 骑行')}}
-            </text>
-          </view>
-          <text
-            wx:if="{{selectedIndex === index && leg.pathStationNames && leg.pathStationNames.length > 1}}"
-            class="leg-path"
-          >途经：{{leg.pathStationNames[0]}} → {{leg.pathStationNames[leg.pathStationNames.length - 1]}}（共 {{leg.pathStationNames.length - 1}} 站）</text>
-        </view>
-      </view>
-
-      <view class="cand-actions">
-        <text class="station-sub">{{item.stationName}}地铁站 · {{item.lines.join(' / ')}}号线</text>
-        <button
-          class="btn-secondary nav-btn"
-          size="mini"
-          data-index="{{index}}"
-          catchtap="onNavigateToCandidate"
-        >导航去这里</button>
-      </view>
-    </view>
-
-    <!-- 底部发起群约局 CTA -->
-    <view class="cta-bar">
-      <button class="btn-primary" loading="{{creatingRoom}}" bindtap="onCreateGroupRoom">
-        发起微信群约局（转发群友填出发地）
-      </button>
     </view>
   </view>
 

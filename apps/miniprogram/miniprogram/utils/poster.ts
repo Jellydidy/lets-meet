@@ -34,7 +34,7 @@ interface Canvas2DContext {
 const STRATEGY_LABELS: Record<FairnessStrategy, string> = {
   fair: '最公平策略',
   min_total: '总耗时最短',
-  care_someone: '照顾某人策略',
+  care_someone: '偏心照顾策略',
 };
 
 function drawRoundRect(
@@ -68,116 +68,114 @@ function drawDecisionPoster(canvas: Canvas2DNode, dpr: number, payload: PosterPa
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
 
-  // Canvas background
-  ctx.fillStyle = '#F8FAFC';
+  // Warm cream editorial canvas
+  ctx.fillStyle = '#F7F6F2';
   ctx.fillRect(0, 0, width, height);
 
-  // Top dark hero header
-  ctx.fillStyle = '#0F172A';
-  drawRoundRect(ctx, 28, 28, width - 56, 200, 24);
+  // Top coral-accent editorial hero card
+  ctx.fillStyle = '#18181B';
+  drawRoundRect(ctx, 28, 28, width - 56, 214, 28);
   ctx.fill();
 
   const cityName = payload.cityId === 'beijing' ? '北京' : '上海';
-  ctx.fillStyle = '#6EE7B7';
-  ctx.font = 'bold 22px sans-serif';
+  ctx.fillStyle = '#FF8A70';
+  ctx.font = 'bold 21px sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText(
-    `LETS MEET · ${cityName}公平中间点${payload.roomCode ? ` · 房间 ${payload.roomCode}` : ''}`,
+    `好久不见 · ${cityName}聚会碰头${payload.roomCode ? ` · 房间 ${payload.roomCode}` : ''}`,
     56,
-    76,
+    78,
   );
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 40px sans-serif';
-  ctx.fillText(payload.candidate.name, 56, 134, 460);
+  ctx.font = 'bold 42px sans-serif';
+  ctx.fillText(payload.candidate.name, 56, 138, 480);
 
-  ctx.fillStyle = '#CBD5E1';
+  ctx.fillStyle = '#D4D4D8';
   ctx.font = '22px sans-serif';
   ctx.fillText(
     `${payload.candidate.stationName}站（${payload.candidate.lines.join('/')}号线） · ${STRATEGY_LABELS[payload.strategy]}`,
     56,
-    176,
+    180,
     490,
   );
 
-  // Grade pill
-  ctx.fillStyle = '#10B981';
-  drawRoundRect(ctx, 56, 192, 136, 30, 15);
+  // Coral fairness badge
+  ctx.fillStyle = '#FF5A36';
+  drawRoundRect(ctx, 56, 196, 140, 32, 16);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 18px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`公平评级 ${payload.candidate.fairnessGrade}`, 124, 213);
+  ctx.fillText(`公平评级 ${payload.candidate.fairnessGrade}`, 126, 218);
 
-  // Summary metrics card
+  // KPI white card
   ctx.fillStyle = '#FFFFFF';
-  drawRoundRect(ctx, 28, 250, width - 56, 146, 20);
+  drawRoundRect(ctx, 28, 262, width - 56, 146, 24);
   ctx.fill();
 
   const metrics = [
-    { label: '人均耗时', val: `${payload.candidate.avgMinutes} 分钟` },
-    { label: '最大耗时差', val: `${payload.candidate.spreadMinutes} 分钟` },
-    { label: '最久到达', val: `${payload.candidate.maxMinutes} 分钟` },
+    { label: '人均路上', val: `${payload.candidate.avgMinutes} 分`, accent: false },
+    { label: '最大耗时差', val: `${payload.candidate.spreadMinutes} 分`, accent: true },
+    { label: '最久到达', val: `${payload.candidate.maxMinutes} 分`, accent: false },
   ];
   metrics.forEach((m, idx) => {
     const cx = 118 + idx * 182;
-    ctx.fillStyle = '#0F172A';
-    ctx.font = 'bold 32px sans-serif';
+    ctx.fillStyle = m.accent ? '#FF5A36' : '#18181B';
+    ctx.font = 'bold 34px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(m.val, cx, 310);
+    ctx.fillText(m.val, cx, 322);
 
-    ctx.fillStyle = '#64748B';
+    ctx.fillStyle = '#71717A';
     ctx.font = '20px sans-serif';
-    ctx.fillText(m.label, cx, 344);
+    ctx.fillText(m.label, cx, 354);
   });
 
-  ctx.fillStyle = '#475569';
+  ctx.fillStyle = '#52525B';
   ctx.font = '20px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(payload.candidate.reason, 56, 382, width - 112);
+  ctx.fillText(payload.candidate.reason, 56, 392, width - 112);
 
-  // Participant breakdown card
+  // Participant time bars card
   ctx.fillStyle = '#FFFFFF';
-  drawRoundRect(ctx, 28, 418, width - 56, 332, 20);
+  drawRoundRect(ctx, 28, 428, width - 56, 322, 24);
   ctx.fill();
 
-  ctx.fillStyle = '#0F172A';
+  ctx.fillStyle = '#18181B';
   ctx.font = 'bold 24px sans-serif';
-  ctx.fillText('全员到达耗时对比', 56, 462);
+  ctx.fillText('全员路上耗时对比', 56, 472);
 
-  const maxBarMin = Math.max(30, payload.candidate.maxMinutes);
-  const barColors = ['#10B981', '#4F46E5', '#F59E0B', '#EC4899', '#0EA5E9'];
+  const maxBarMin = Math.max(25, payload.candidate.maxMinutes);
+  const barColors = ['#FF6B4A', '#3B82F6', '#10B981', '#8B5CF6', '#F59E0B'];
   const legs = payload.candidate.legs.slice(0, 5);
 
   legs.forEach((leg, idx) => {
-    const y = 502 + idx * 48;
-    ctx.fillStyle = '#334155';
+    const y = 514 + idx * 46;
+    ctx.fillStyle = '#27272A';
     ctx.font = '20px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`${leg.nickname}（${leg.originName}）`, 56, y, 220);
+    ctx.fillText(`${leg.nickname}（${leg.originName}）`, 56, y, 224);
 
-    // Background track
-    ctx.fillStyle = '#F1F5F9';
-    drawRoundRect(ctx, 290, y - 16, 190, 18, 9);
+    ctx.fillStyle = '#F4F4F5';
+    drawRoundRect(ctx, 294, y - 16, 186, 18, 9);
     ctx.fill();
 
-    // Filled bar
-    const fillW = Math.max(24, Math.round((leg.totalMinutes / maxBarMin) * 190));
+    const fillW = Math.max(24, Math.round((leg.totalMinutes / maxBarMin) * 186));
     ctx.fillStyle = barColors[idx % barColors.length];
-    drawRoundRect(ctx, 290, y - 16, fillW, 18, 9);
+    drawRoundRect(ctx, 294, y - 16, fillW, 18, 9);
     ctx.fill();
 
-    ctx.fillStyle = '#0F172A';
+    ctx.fillStyle = '#18181B';
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(`${leg.totalMinutes}分`, width - 56, y);
   });
 
   // Footer
-  ctx.fillStyle = '#64748B';
+  ctx.fillStyle = '#71717A';
   ctx.font = '19px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('微信搜「Lets Meet 公平中间点」· 聚餐约会不再互相迁就', width / 2, 796);
+  ctx.fillText('微信搜「好久不见-聚会地点选取」· 聚餐约会不再互相迁就', width / 2, 796);
 }
 
 export function exportPosterAndPreview(
